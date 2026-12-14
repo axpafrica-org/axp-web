@@ -39,14 +39,6 @@ const team = [
     linkedin: "https://www.linkedin.com/in/edidiong-inyang-332b17256",
   },
   {
-    name: "Victor Arinze",
-    title: "Technology & Digital Services",
-    photo: "https://res.cloudinary.com/gxhmv4fu/image/upload/v1787090994/victor-arinze_mxldal.jpg",
-    bio: "Supports AXP's technology environment, digital infrastructure and enterprise systems across operations and customer experience.",
-    facebook: "#",
-    linkedin: "#",
-  },
-  {
     name: "Adakama Glory",
     title: "Team Lead, South Regions",
     photo: "/images/team/adakama-glory.webp",
