@@ -47,12 +47,10 @@ const team = [
     linkedin: "#",
   },
   {
-    name: "Atinuke Jose",
-    title: "Brand & Communications",
-    photo: "https://res.cloudinary.com/gxhmv4fu/image/upload/v1787093665/atinuke-jose_nzjqbu.jpg",
-    bio: "Strategic communications and marketing professional with over 15 years of experience building brands, shaping corporate narratives and connecting organisations with their audiences.",
-    facebook: "#",
-    linkedin: "#",
+    name: "Adakama Glory",
+    title: "Team Lead, South Regions",
+    photo: "/images/team/adakama-glory.webp",
+    bio: "Leads AXP Africa’s operations across the South Regions, coordinating regional teams, supporting business growth and driving the delivery of the company’s strategic objectives.",
   },
 ];
 
@@ -82,10 +80,12 @@ export function Team() {
                 <strong>{member.name}</strong>
                 <span>{member.title}</span>
                 <p>{member.bio}</p>
-                <div className="team-social">
-                  <a href={member.facebook} target="_blank" rel="noreferrer" aria-label={`${member.name} on Facebook`}><FaFacebook /></a>
-                  <a href={member.linkedin} target="_blank" rel="noreferrer" aria-label={`${member.name} on LinkedIn`}><FaLinkedin /></a>
-                </div>
+                {member.facebook && member.linkedin && (
+                  <div className="team-social">
+                    <a href={member.facebook} target="_blank" rel="noreferrer" aria-label={`${member.name} on Facebook`}><FaFacebook /></a>
+                    <a href={member.linkedin} target="_blank" rel="noreferrer" aria-label={`${member.name} on LinkedIn`}><FaLinkedin /></a>
+                  </div>
+                )}
               </figcaption>
             </motion.figure>
           ))}
