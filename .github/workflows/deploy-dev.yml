@@ -1,0 +1,162 @@
+name: Deploy dev
+
+# Ships the dev branch (API and frontend) to the AXP server at
+# https://dev.axpafrica.com on every push to dev. Production is not touched:
+# its API deploys from main by deploy-api.yml, its frontend is on Vercel.
+#
+# test   -> the server's tests, with a throwaway Postgres for the leads SQL
+# build  -> the API image (Dockerfile) and the site image (deploy/site/Dockerfile),
+#           both tagged dev-<sha>
+# deploy -> check the server's deploy files, then SSH to the server, where
+#           deploy/server-dev/deploy.sh pulls both images, restarts both and
+#           waits until they serve this commit
+#
+# Setup: README "Dev copy on the AXP server".
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  SHA: ${{ github.sha }}
+  API_IMAGE: ghcr.io/axpafrica-org/axp-web-api
+  SITE_IMAGE: ghcr.io/axpafrica-org/axp-web-site
+
+jobs:
+  test:
+    name: Test the API
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter server...
+      - name: vitest (apps/server)
+        working-directory: apps/server
+        env:
+          HOMEREADY_TEST_PG_URL: postgres://postgres@localhost:5432/postgres
+        run: pnpm exec vitest run
+
+  build:
+    name: Build images
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ env.API_IMAGE }}:dev-${{ env.SHA }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Site image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/site/Dockerfile
+          build-args: GIT_SHA=${{ env.SHA }}
+          push: true
+          tags: ${{ env.SITE_IMAGE }}:dev-${{ env.SHA }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=site
+          cache-to: type=gha,mode=max,scope=site
+
+  deploy:
+    name: Deploy (dev)
+    needs: build
+    runs-on: ubuntu-latest
+    environment: development
+    permissions:
+      contents: read
+      packages: read   # the server pulls the images with this job's token
+    steps:
+      - name: SSH key
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+          sparse-checkout: deploy/server-dev
+
+      # compose.yml and deploy.sh on the server are root-owned copies of
+      # deploy/server-dev/, installed by hand (the deploy key cannot change them).
+      # Stop here if they differ from this commit's, instead of failing later
+      # with a less clear error.
+      - name: Check the server's deploy files
+        env:
+          TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+        run: |
+          expected=$(cd deploy/server-dev && sha256sum compose.yml deploy.sh)
+          actual=$(ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes "$TARGET" check </dev/null || true)
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::The server's compose.yml or deploy.sh differ from deploy/server-dev/ in this commit. Install this commit's copies on the server, then re-run this job."
+            printf 'This commit:\n%s\nOn the server:\n%s\n' "$expected" "${actual:-(no answer)}"
+            exit 1
+          fi
+          echo "Server deploy files match this commit."
+
+      # The dev key can only run the dev deploy.sh on the server (forced command).
+      # The token goes over stdin, only for pulling the images; it is never stored.
+      - name: Deploy on the server
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+        run: |
+          printf '%s' "$TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+            "$TARGET" deploy "$SHA"
+
+      - name: Check the public URL
+        if: vars.SITE_URL != ''
+        env:
+          URL: ${{ vars.SITE_URL }}
+        run: |
+          for i in $(seq 1 10); do
+            api=$(curl -fsS "$URL/api/health" || true)
+            site=$(curl -fsS "$URL/version.txt" || true)
+            if echo "$api" | grep -q "\"commit\":\"$SHA\"" && [ "$site" = "$SHA" ]; then
+              echo "Live: $api, site $site"; exit 0
+            fi
+            sleep 6
+          done
+          echo "::warning::$URL does not serve $SHA yet (DNS or Caddy). Both containers are running on the server."

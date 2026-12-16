@@ -1,0 +1,62 @@
+# The website dev copy on the AXP server (dev.axpafrica.com): the API and the
+# frontend, both from the dev branch. Installed at /opt/axp-web-dev.
+# deploy.sh sets IMAGE_TAG to the commit being deployed. Caddy sends
+# dev.axpafrica.com/api/* to the API and everything else to the site, over
+# axp-edge. The API's leads database is axp_leads_dev in the
+# axp-backoffice-postgres container.
+name: axp-web-dev
+
+services:
+  api:
+    image: ghcr.io/axpafrica-org/axp-web-api:dev-${IMAGE_TAG:?set IMAGE_TAG}
+    container_name: axp-web-api-dev
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      GIT_SHA: ${IMAGE_TAG}   # reported by /api/health; deploy.sh waits for it
+    ports:
+      - "127.0.0.1:3003:8080"  # localhost only; the public route is Caddy -> axp-edge
+    networks: [db, edge]
+    mem_limit: 192m
+    cpus: 0.25
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health | grep -q '\"ok\":true'"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  site:
+    image: ghcr.io/axpafrica-org/axp-web-site:dev-${IMAGE_TAG:?set IMAGE_TAG}
+    container_name: axp-web-site-dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3004:8080"
+    networks: [edge]
+    mem_limit: 64m
+    cpus: 0.25
+    read_only: true
+    tmpfs: [/tmp]              # nginx's pid file and temp files
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/version.txt >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  db:
+    external: true
+    name: axp-backoffice-postgres_net
+  edge:
+    external: true
+    name: axp-edge

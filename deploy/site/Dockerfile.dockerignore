@@ -1,0 +1,11 @@
+# Ignore file for deploy/site/Dockerfile (the frontend image). The client,
+# public/ and the workspace are needed here, unlike in the API image.
+**/node_modules
+**/dist
+**/build
+**/coverage
+**/.vite
+.git
+.github
+.env
+.env.*

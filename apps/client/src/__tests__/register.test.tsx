@@ -144,10 +144,13 @@ describe("details form", () => {
     await flush();
 
     expect(calls.filter((c) => c.path === "/api/homeready/verify")).toHaveLength(2);
-    expect(calls[2]).toEqual({ path: "/api/homeready/verify", body: { pendingId: "p1", code: "123456" } });
+    expect(calls[2].path).toBe("/api/homeready/verify");
+    expect(calls[2].body).toMatchObject({ pendingId: "p1", code: "123456" });
+    expect(typeof calls[2].body.sessionId).toBe("string");
+    expect(String(calls[2].body.sessionId).length).toBeGreaterThan(0);
     const heading = screen.getByRole("heading", { name: "Thanks, Adaeze." });
     expect(document.activeElement).toBe(heading);
-    expect(screen.getByText(/We've received your details and an HomeReady officer will contact you shortly/)).toBeTruthy();
+    expect(screen.getByText(/We've received your details and an advisor will contact you shortly/)).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/reference/i);
   });
 

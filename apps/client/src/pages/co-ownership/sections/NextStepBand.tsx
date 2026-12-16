@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { fadeInUp } from "@/lib/motion";
+import { trackClick } from "@/lib/track";
 
 export function NextStepBand() {
   const reduce = useReducedMotion();
@@ -16,7 +17,7 @@ export function NextStepBand() {
         </div>
         <div className="co-next-step-action">
           <Link to="/home-ownership-opportunities" className="button button--gold">Explore Co-Ownership <ArrowRight size={16} /></Link>
-          <Link to="/contact" className="button button--glass">Talk to our team</Link>
+          <Link to="/register?from=co-ownership" className="button button--glass" onClick={() => trackClick("register_interest_co_ownership_band")}>Talk to our team</Link>
         </div>
       </motion.div>
     </section>

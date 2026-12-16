@@ -55,8 +55,18 @@ export function registerInterest(body: RegisterRequest) {
   return post<{ pendingId: string; resendAfterSeconds: number; expiresInSeconds: number }>("/register", body);
 }
 
-export function verifyCode(pendingId: string, code: string) {
-  return post<{ name: string }>("/verify", { pendingId, code });
+export function verifyCode(
+  pendingId: string,
+  code: string,
+  tracking?: { sessionId?: string; label?: string; targetSlug?: string }
+) {
+  return post<{ name: string }>("/verify", {
+    pendingId,
+    code,
+    sessionId: tracking?.sessionId,
+    label: tracking?.label,
+    targetSlug: tracking?.targetSlug
+  });
 }
 
 export function resendCode(pendingId: string) {

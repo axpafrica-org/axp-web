@@ -183,6 +183,26 @@ server instead of in Vercel.
   `DEPLOY_KNOWN_HOSTS`; variables `DEPLOY_HOST`, `DEPLOY_USER=web-deploy`,
   `API_URL=https://webapi.axpcrm.cloud`.
 
+## Dev copy on the AXP server
+
+The `dev` branch runs at **https://dev.axpafrica.com**, frontend and API on one address, deployed by [deploy-dev.yml](.github/workflows/deploy-dev.yml) on every push to `dev`. Production is unchanged: the API deploys from `main` (`deploy-api.yml`), the frontend stays on Vercel.
+
+| | Production | Dev |
+|---|---|---|
+| Address | `www.axpafrica.com` (Vercel), `api.axpafrica.com` | `dev.axpafrica.com` (Caddy: `/api/*` to the API, the rest to the site) |
+| Frontend | Vercel build | Container `axp-web-site-dev`: the same build, served by nginx ([deploy/site](deploy/site)) |
+| API | `axp-web-api` | `axp-web-api-dev` |
+| Images | `axp-web-api:<sha>` | `axp-web-api:dev-<sha>`, `axp-web-site:dev-<sha>` |
+| Server folder, deploy user | `/opt/axp-web-api`, `web-deploy` | `/opt/axp-web-dev`, `web-deploy-dev` |
+| GitHub environment | `production` | `development` (branch `dev` only) |
+| Leads database | `axp_leads` | `axp_leads_dev`, read by the dev backoffice |
+
+- The site has no `VITE_API_BASE_URL`: it calls `/api` on its own origin.
+- `deploy/site/nginx.conf` mirrors `apps/client/vercel.json` (files first, then `index.html`). Mirror any new Vercel-specific behaviour there.
+- `/version.txt` on the site holds the commit it was built from; `deploy.sh` and the workflow wait for it and for `/api/health`.
+- As in production, `compose.yml` and the root-owned `deploy.sh` in `/opt/axp-web-dev` are copies of [deploy/server-dev](deploy/server-dev) installed by hand. The workflow checks them before deploying; install new copies first when they change.
+- GitHub environment `development`: secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`; variables `DEPLOY_HOST`, `DEPLOY_USER=web-deploy-dev`, `SITE_URL=https://dev.axpafrica.com`.
+
 ## Checks
 
 ```bash

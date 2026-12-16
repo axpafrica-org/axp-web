@@ -1,14 +1,25 @@
 import "./Routing.css";
 import { useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ChevronRight, Mail } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa6";
 import { staggerContainer, staggerItem } from "@/lib/motion";
-import { apiFetch } from "@/lib/api";
-import { getSessionId } from "@/lib/track";
+import { registerHref } from "@/lib/register-link";
+import { trackClick } from "@/lib/track";
 
-const routes = ["Looking for a Home", "A Homeowner", "Interested in a Mortgage", "A Property Developer", "An Investor", "A Financial Institution", "Looking to Collaborate", "Others"];
+const routes = [
+  "Looking for a Home",
+  "A Homeowner",
+  "Interested in a Mortgage",
+  "A Property Developer",
+  "An Investor",
+  "A Financial Institution",
+  "Looking to Collaborate",
+  "Others"
+];
+
+const HOME_BUYER_ROUTES = new Set(["Looking for a Home", "A Homeowner", "Interested in a Mortgage"]);
 
 const routeDetail: Record<string, string> = {
   "Looking for a Home": "Explore homeownership opportunities",
@@ -19,7 +30,19 @@ const routeDetail: Record<string, string> = {
   "A Financial Institution": "Discuss expanding mortgage access",
   Government: "Discuss public-interest urban living",
   "Looking to Collaborate": "Start a collaboration conversation",
-  Others: "Tell us what's on your mind, we're listening",
+  Others: "Tell us what's on your mind, we're listening"
+};
+
+const partnerCopy: Record<string, string> = {
+  "A Property Developer":
+    "If you have an approved opportunity to present, email or message the team and we will route you to the right person.",
+  "An Investor":
+    "For urban-living investment conversations, reach AXP directly — an advisor will follow up.",
+  "A Financial Institution":
+    "To discuss expanding mortgage access with AXP, contact the partnerships team below.",
+  "Looking to Collaborate":
+    "Tell us briefly who you are and how you would like to collaborate when you get in touch.",
+  Others: "Share what is on your mind by email or WhatsApp and we will point you in the right direction."
 };
 
 const panelTransition = { type: "spring" as const, stiffness: 300, damping: 32 };
@@ -31,57 +54,7 @@ export function Routing() {
   useEffect(() => setSelected(initialRoute), [initialRoute]);
   const reduce = useReducedMotion();
 
-  // The enquiry itself. It goes to /api/leads -- the same queue the Register
-  // Interest form feeds -- so an advisor picks it up in the CRM rather than
-  // somebody watching an inbox. The route the visitor chose travels with it,
-  // because "I am a Property Developer" is the most useful thing on the form.
-  const [form, setForm] = useState({ fullName: "", email: "", message: "", website: "" });
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  const [error, setError] = useState("");
-  const set = (key: keyof typeof form, value: string) =>
-    setForm((current) => ({ ...current, [key]: value }));
-
-  // Changing who you are starts a fresh enquiry rather than carrying a sent
-  // state across, which would look like the new one had already gone.
-  useEffect(() => {
-    setState("idle");
-    setError("");
-  }, [selected]);
-
-  const submitEnquiry = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (state === "sending") return;
-    setState("sending");
-    setError("");
-
-    try {
-      const response = await apiFetch("/leads", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName: form.fullName,
-          email: form.email,
-          message: form.message,
-          interest: selected,
-          sessionId: getSessionId(),
-          website: form.website
-        })
-      });
-      const payload = (await response.json()) as
-        | { ok: true }
-        | { ok: false; error: { message: string } };
-
-      if (!response.ok || !payload.ok) {
-        setState("error");
-        setError(!payload.ok ? payload.error.message : "We could not send that just now.");
-        return;
-      }
-      setState("sent");
-    } catch {
-      setState("error");
-      setError("We could not send that just now. Please try again shortly.");
-    }
-  };
+  const isHomeBuyer = selected ? HOME_BUYER_ROUTES.has(selected) : false;
 
   return (
     <section className="section contact-routing">
@@ -108,27 +81,32 @@ export function Routing() {
             >
               <span>Your next step</span>
               <h2>{routeDetail[selected]}</h2>
-              {state === "sent" ? (
+              {isHomeBuyer ? (
                 <div className="route-form-preview">
                   <p className="route-form-note">
-                    <strong>Thank you — we have your enquiry.</strong> An advisor will be in
-                    touch. If it is urgent, <a href="https://wa.me/+2349026211153" target="_blank" rel="noreferrer"><FaWhatsapp size={13} /> message us on WhatsApp</a>.
+                    Register your interest and an advisor will be in touch about the right next step for you.
+                  </p>
+                  <Link
+                    to={registerHref({ from: "contact", route: selected })}
+                    className="button button--primary"
+                    onClick={() => trackClick("register_interest_contact", selected)}
+                  >
+                    Register interest <ArrowRight size={16} />
+                  </Link>
+                  <p className="route-form-note">
+                    Prefer another way? <a href="mailto:info@axplimited.com"><Mail size={13} /> email us</a> or{" "}
+                    <a href="https://wa.me/+2349026211153" target="_blank" rel="noreferrer"><FaWhatsapp size={13} /> message us on WhatsApp</a>.
                   </p>
                 </div>
               ) : (
-                <form className="route-form-preview" onSubmit={submitEnquiry}>
-                  <label><span>Name</span><input required value={form.fullName} onChange={(event) => set("fullName", event.target.value)} placeholder="Your name" disabled={state === "sending"} /></label>
-                  <label><span>Email</span><input required type="email" value={form.email} onChange={(event) => set("email", event.target.value)} placeholder="you@example.com" disabled={state === "sending"} /></label>
-                  <label><span>What would you like to discuss?</span><textarea value={form.message} onChange={(event) => set("message", event.target.value)} placeholder="Briefly describe your question" disabled={state === "sending"} /></label>
-                  {/* Hidden from people, filled in by bots. Off-screen rather
-                      than display:none, which some bots skip. */}
-                  <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={(event) => set("website", event.target.value)} style={{ position: "absolute", left: "-9999px", width: 1, height: 1 }} />
-                  {state === "error" && error && <p className="route-form-note" role="alert" style={{ color: "#b3261e" }}>{error}</p>}
-                  <button className="button button--primary" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Continue"}</button>
+                <div className="route-form-preview">
+                  <p className="route-form-note">{partnerCopy[selected] ?? partnerCopy.Others}</p>
                   <p className="route-form-note">
-                    Prefer another way? <a href="mailto:info@axplimited.com"><Mail size={13} /> email us</a> or <a href="https://wa.me/+2349026211153" target="_blank" rel="noreferrer"><FaWhatsapp size={13} /> message us on WhatsApp</a>.
+                    <a href="mailto:info@axplimited.com"><Mail size={13} /> info@axplimited.com</a>
+                    {" · "}
+                    <a href="https://wa.me/+2349026211153" target="_blank" rel="noreferrer"><FaWhatsapp size={13} /> WhatsApp</a>
                   </p>
-                </form>
+                </div>
               )}
             </motion.div>
           ) : (

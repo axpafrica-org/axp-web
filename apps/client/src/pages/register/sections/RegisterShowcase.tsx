@@ -1,23 +1,61 @@
 import { BrandMark } from "@/components/layout/BrandMark";
 
+type Props = {
+  from?: string;
+  opportunityTitle?: string;
+};
+
 /**
- * The left half of /register: what HomeReady is, at a glance. The drawing is
- * a placeholder illustration (inline SVG, no asset to load) until the brand
- * team supplies artwork; swap the <svg> for an <img> when they do.
+ * The left half of /register: why someone is registering interest.
+ * Copy adapts to HomeReady, co-ownership, or a named opportunity when the
+ * visitor arrived with query context; otherwise it stays general.
  */
-export function RegisterShowcase() {
+export function RegisterShowcase({ from, opportunityTitle }: Props) {
+  const eyebrow =
+    from === "homeready"
+      ? "HomeReady™"
+      : from === "co-ownership"
+        ? "Co-Ownership"
+        : from === "opportunity"
+          ? "Opportunity"
+          : "AXP Africa";
+
+  const title =
+    from === "homeready" ? (
+      <>
+        Your path to a home of your own <em>starts here.</em>
+      </>
+    ) : from === "co-ownership" ? (
+      <>
+        Progressive ownership <em>starts with a conversation.</em>
+      </>
+    ) : from === "opportunity" && opportunityTitle ? (
+      <>
+        Register interest in <em>{opportunityTitle}</em>
+      </>
+    ) : (
+      <>
+        Register your interest — <em>we’ll guide the next step.</em>
+      </>
+    );
+
+  const thirdStep =
+    from === "homeready"
+      ? "A HomeReady officer calls you"
+      : from === "co-ownership"
+        ? "An advisor talks you through Co-Ownership"
+        : "An advisor gets in touch";
+
   return (
-    <aside className="register-showcase" aria-label="About HomeReady">
+    <aside className="register-showcase" aria-label="About registering interest">
       <div className="register-showcase-glow" aria-hidden="true" />
       <div className="register-showcase-top">
         <BrandMark inverse />
       </div>
 
       <div className="register-showcase-body">
-        <p className="eyebrow eyebrow--gold">HomeReady™</p>
-        <p className="register-showcase-title">
-          Your path to a home of your own <em>starts here.</em>
-        </p>
+        <p className="eyebrow eyebrow--gold">{eyebrow}</p>
+        <p className="register-showcase-title">{title}</p>
 
         <HomeIllustration />
 
@@ -29,7 +67,7 @@ export function RegisterShowcase() {
             <span aria-hidden="true">2</span>Confirm your email
           </li>
           <li>
-            <span aria-hidden="true">3</span>A HomeReady officer calls you
+            <span aria-hidden="true">3</span>{thirdStep}
           </li>
         </ol>
       </div>

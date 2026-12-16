@@ -21,7 +21,7 @@ export function FaqSection() {
       <div className="shell">
         <motion.div className="split-heading" variants={fadeInUp} initial={reduce ? false : "hidden"} whileInView="visible" viewport={{ once: true, amount: 0.4 }}>
           <SectionHeading eyebrow="FAQs" title="Start with the essentials." />
-          <ArrowLink to="/contact">Talk to our team</ArrowLink>
+          <ArrowLink to="/register?from=co-ownership">Talk to our team</ArrowLink>
         </motion.div>
         <FAQ items={items} />
       </div>
