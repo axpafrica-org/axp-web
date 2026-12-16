@@ -24,6 +24,9 @@ export const env = {
   // The leads database, as the INSERT-only `leads_website` role, through
   // Supabase's SESSION pooler (port 5432). See services/leads-db.ts.
   LEADS_DB_URL: readEnv(process.env.LEADS_DB_URL) ?? "",
+  // Website activity database, as an INSERT-only role. See
+  // services/analytics-db.ts.
+  ANALYTICS_DB_URL: readEnv(process.env.ANALYTICS_DB_URL) ?? "",
   // The website's own pending-sign-up / rate-limit tables (schema
   // `website_otp` in the same database, role `leads_website_otp`). Never public.leads.
   HOMEREADY_STORE_DB_URL: readEnv(process.env.HOMEREADY_STORE_DB_URL) ?? "",

@@ -1,16 +1,14 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { apiSuccess } from "@repo/shared/http";
-import { CrmUnconfiguredError, isCrmConfigured, trackEvent } from "../services/axp-crm";
+import { isAnalyticsDbConfigured, trackEvent } from "../services/analytics-db";
 
 /**
- * POST /api/track — one piece of website activity, into the AXP CRM.
+ * POST /api/track — one piece of website activity, into the analytics database.
  *
  * Public, and silent on failure by design (see the client side, lib/track.ts):
  * a lost analytics event is a rounding error, never something a visitor
- * should see a message about. If a signed-in visitor's own Authorization
- * header is present, it is forwarded so the event carries their real
- * identity; otherwise the CRM records it as anonymous.
+ * should see a message about.
  */
 export const trackRouter = new Hono();
 
@@ -24,11 +22,6 @@ const TrackSchema = z.object({
   deviceType: z.enum(["mobile", "tablet", "desktop"]).optional()
 });
 
-function bearerToken(c: Context): string | undefined {
-  const header = c.req.header("Authorization");
-  return header?.startsWith("Bearer ") ? header.slice("Bearer ".length) : undefined;
-}
-
 trackRouter.post("", handler);
 trackRouter.post("/", handler);
 
@@ -38,16 +31,10 @@ async function handler(c: Context) {
 
   // Malformed is still success from the visitor's side of things -- nothing
   // about tracking should ever surface as an error on a marketing page.
-  if (!parsed.success || !isCrmConfigured()) {
+  if (!parsed.success || !isAnalyticsDbConfigured()) {
     return c.json(apiSuccess({ recorded: false }));
   }
 
-  try {
-    await trackEvent(parsed.data, bearerToken(c));
-  } catch (error) {
-    if (!(error instanceof CrmUnconfiguredError)) {
-      console.error("[track] could not reach the AXP CRM:", error);
-    }
-  }
+  void Promise.resolve().then(() => trackEvent(parsed.data)).catch(() => undefined);
   return c.json(apiSuccess({ recorded: true }));
 }

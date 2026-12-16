@@ -1,7 +1,8 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { apiFailure, apiSuccess } from "@repo/shared/http";
-import { CrmUnconfiguredError, createLead, isCrmConfigured, trackEvent } from "../services/axp-crm";
+import { trackEvent } from "../services/analytics-db";
+import { CrmUnconfiguredError, createLead, isCrmConfigured } from "../services/axp-crm";
 
 /**
  * POST /api/leads — an enquiry from the public site, into the CRM queue.
