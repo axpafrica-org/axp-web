@@ -12,9 +12,9 @@ import {
   resendConfirmation,
   signInAccount,
   signOutAccount,
-  signUpAccount,
-  trackEvent
+  signUpAccount
 } from "../services/axp-crm";
+import { trackEvent } from "../services/analytics-db";
 
 /**
  * Website accounts, backed by the AXP CRM's Supabase Auth.
@@ -113,10 +113,8 @@ accountRouter.post("/sign-up", async (c) => {
 
   // Best-effort, same as the enquiry side: the account already exists and
   // that response must go back to the visitor regardless of this side-note.
-  trackEvent(
-    { eventType: "signup_completed", sessionId: parsed.data.sessionId || crypto.randomUUID() },
-    session?.accessToken
-  ).catch(() => undefined);
+  trackEvent({ eventType: "signup_completed", sessionId: parsed.data.sessionId || crypto.randomUUID() })
+    .catch(() => undefined);
 
   return c.json(apiSuccess(session ? { status: "signed_in", session } : { status: "confirm_email" }));
 });
