@@ -2,6 +2,7 @@ import { Hono, type Context } from "hono";
 import { apiFailure, apiSuccess } from "@repo/shared/http";
 import { PRIVACY_NOTICE } from "@repo/shared/homeready";
 import { env } from "../_core/env";
+import { trackEvent } from "../services/analytics-db";
 import { insertHomeReadyLead, isLeadsDbConfigured } from "../services/leads-db";
 import { isEmailConfigured, sendEmail } from "../services/sendbyte";
 import { createPgSignupStore, isSignupStoreConfigured } from "../services/homeready-store";
@@ -76,6 +77,26 @@ export function createHomeReadyRouter(getFlow: () => SignupFlow | null) {
     try {
       const body = await readJson(c);
       const result = await getFlow()!.verify({ pendingId: body.pendingId, code: body.code, ip: clientIp(c) });
+      if (result.ok) {
+        // Fire-and-forget: a lost analytics event must never affect the visitor.
+        const sessionId =
+          typeof body.sessionId === "string" && body.sessionId.trim()
+            ? body.sessionId.trim().slice(0, 100)
+            : crypto.randomUUID();
+        const label =
+          typeof body.label === "string" && body.label.trim() ? body.label.trim().slice(0, 200) : undefined;
+        const targetSlug =
+          typeof body.targetSlug === "string" && body.targetSlug.trim()
+            ? body.targetSlug.trim().slice(0, 200)
+            : undefined;
+        void trackEvent({
+          eventType: "signup_completed",
+          sessionId,
+          path: "/register",
+          label,
+          targetSlug
+        });
+      }
       return result.ok ? c.json(apiSuccess(result.data)) : failure(c, result);
     } catch (error) {
       return unexpected(c, "verify", error);

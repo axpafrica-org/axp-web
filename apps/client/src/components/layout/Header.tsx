@@ -1,20 +1,20 @@
 import "./Header.css";
 import { useEffect, useState } from "react";
 import { NavLink, useLocation, type NavLinkRenderProps } from "react-router-dom";
-import { ChevronDown, ChevronRight, Menu, User, X, ArrowRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Menu, X, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { navItems } from "@/data/nav";
-import { useSession } from "@/hooks/useSession";
+import { registerHref } from "@/lib/register-link";
+import { trackClick } from "@/lib/track";
 import { BrandMark } from "./BrandMark";
+
+const registerTo = registerHref({ from: "header" });
 
 export function Header() {
   const [open, setOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<string | null>(null);
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const location = useLocation();
-  const { isAuthenticated } = useSession();
-  const accountTo = isAuthenticated ? "/dashboard" : "/auth";
-  const accountLabel = isAuthenticated ? "Dashboard" : "Sign in";
 
   useEffect(() => {
     setOpen(false);
@@ -80,14 +80,21 @@ export function Header() {
             Contact
           </NavLink>
           <NavLink
-            to={accountTo}
+            to={registerTo}
             className={({ isActive }: NavLinkRenderProps) => (isActive ? "nav-link nav-link--account active" : "nav-link nav-link--account")}
+            onClick={() => trackClick("register_interest_header")}
           >
-            <User size={14} /> {accountLabel}
+            Register interest
           </NavLink>
         </nav>
         <div className="header-actions">
-          <Link to="/contact" className="button button--small button--primary">Speak to an advisor <ArrowRight size={15} /></Link>
+          <Link
+            to={registerHref({ from: "header_advisor" })}
+            className="button button--small button--primary"
+            onClick={() => trackClick("speak_to_advisor_header")}
+          >
+            Speak to an advisor <ArrowRight size={15} />
+          </Link>
           <button className="mobile-menu-button" onClick={() => setOpen((value) => !value)} aria-label="Toggle navigation" aria-expanded={open}>
             {open ? <X /> : <Menu />}
           </button>
@@ -120,7 +127,9 @@ export function Header() {
             )
           )}
           <NavLink to="/contact">Contact<ChevronRight size={18} /></NavLink>
-          <NavLink to={accountTo}><span className="mobile-nav-account"><User size={16} /> {accountLabel}</span><ChevronRight size={18} /></NavLink>
+          <NavLink to={registerTo} onClick={() => trackClick("register_interest_header")}>
+            Register interest<ChevronRight size={18} />
+          </NavLink>
           <Link to="/contact" className="button button--primary">Choose why you’re here <ArrowRight size={16} /></Link>
         </div>
       )}

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { registerInterest } from "@/lib/homeready";
+import { getSessionId } from "@/lib/track";
 import { readUtm } from "@/lib/utm";
 import { CodeStep } from "./CodeStep";
 import { DetailsForm, EMPTY_DETAILS, type DetailsValues } from "./DetailsForm";
@@ -12,12 +13,21 @@ type Step =
   | { kind: "code"; pendingId: string; email: string; resendAfterSeconds: number }
   | { kind: "done"; name: string };
 
+type Props = {
+  from?: string;
+  route?: string;
+  slug?: string;
+  opportunityTitle?: string;
+  /** Passed through verify for signup_completed analytics. */
+  analyticsLabel?: string;
+};
+
 /**
  * The right half of /register: details -> emailed code -> confirmation.
  * Nothing is saved as a lead until the code is confirmed (see
  * routes/homeready.route.ts).
  */
-export function RegisterFlow() {
+export function RegisterFlow({ from, route, slug, opportunityTitle, analyticsLabel }: Props) {
   const [step, setStep] = useState<Step>({ kind: "details" });
   const [values, setValues] = useState<DetailsValues>(EMPTY_DETAILS);
   const [submitting, setSubmitting] = useState(false);
@@ -44,13 +54,36 @@ export function RegisterFlow() {
     return { fields: result.error.fields, message: result.error.fields ? undefined : result.error.message };
   };
 
+  const leadCopy =
+    from === "opportunity" && opportunityTitle
+      ? `You're registering interest in ${opportunityTitle}. Takes about a minute — an advisor will be in touch.`
+      : from === "homeready"
+        ? "Takes about a minute. A HomeReady officer will be in touch."
+        : from === "co-ownership"
+          ? "Takes about a minute. An advisor will talk you through Co-Ownership."
+          : from === "contact" && route
+            ? `Takes about a minute. An advisor will follow up about “${route}”.`
+            : "Takes about a minute. An advisor will be in touch.";
+
+  const doneCopy =
+    from === "homeready"
+      ? "We've received your details and a HomeReady officer will contact you shortly."
+      : "We've received your details and an advisor will contact you shortly.";
+
+  const doneCta =
+    from === "co-ownership"
+      ? { to: "/co-ownership", label: "Learn more about Co-Ownership" }
+      : from === "opportunity" && slug
+        ? { to: `/opportunities/${encodeURIComponent(slug)}`, label: "Back to this opportunity" }
+        : { to: "/homeready", label: "Learn more about HomeReady" };
+
   return (
     <main className="register-main">
       <div className="register-panel">
         {step.kind === "details" && (
           <>
             <h1>Register your interest</h1>
-            <p className="register-lead">Takes about a minute. A HomeReady officer will be in touch.</p>
+            <p className="register-lead">{leadCopy}</p>
             <DetailsForm
               values={values}
               onChange={setValues}
@@ -67,6 +100,9 @@ export function RegisterFlow() {
             pendingId={step.pendingId}
             email={step.email}
             resendAfterSeconds={step.resendAfterSeconds}
+            sessionId={getSessionId()}
+            analyticsLabel={analyticsLabel}
+            targetSlug={slug || undefined}
             onVerified={(name) => setStep({ kind: "done", name })}
             onRestart={(notice) => setStep({ kind: "details", notice })}
           />
@@ -78,9 +114,9 @@ export function RegisterFlow() {
             <h1 ref={doneRef} tabIndex={-1}>
               Thanks{step.name ? `, ${step.name}` : ""}.
             </h1>
-            <p className="register-lead">We've received your details and an HomeReady officer will contact you shortly.</p>
-            <Link to="/homeready" className="button button--primary">
-              Learn more about HomeReady
+            <p className="register-lead">{doneCopy}</p>
+            <Link to={doneCta.to} className="button button--primary">
+              {doneCta.label}
             </Link>
           </div>
         )}

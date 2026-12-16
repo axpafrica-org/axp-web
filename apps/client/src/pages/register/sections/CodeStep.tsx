@@ -9,6 +9,10 @@ type Props = {
   pendingId: string;
   email: string;
   resendAfterSeconds: number;
+  /** Opaque visit id from getSessionId(); used for signup_completed analytics. */
+  sessionId: string;
+  analyticsLabel?: string;
+  targetSlug?: string;
   onVerified: (name: string) => void;
   /** The sign-up timed out or the person wants to change their details. */
   onRestart: (notice?: string) => void;
@@ -23,7 +27,16 @@ type Props = {
  * all see a single ordinary field. The form submits itself once the last
  * digit is in.
  */
-export function CodeStep({ pendingId, email, resendAfterSeconds, onVerified, onRestart }: Props) {
+export function CodeStep({
+  pendingId,
+  email,
+  resendAfterSeconds,
+  sessionId,
+  analyticsLabel,
+  targetSlug,
+  onVerified,
+  onRestart
+}: Props) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -63,7 +76,11 @@ export function CodeStep({ pendingId, email, resendAfterSeconds, onVerified, onR
     setBusy(true);
     setError("");
     setStatus("");
-    const result = await verifyCode(pendingId, digits);
+    const result = await verifyCode(pendingId, digits, {
+      sessionId,
+      label: analyticsLabel,
+      targetSlug
+    });
     inFlight.current = false;
     setBusy(false);
 

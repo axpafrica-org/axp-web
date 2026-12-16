@@ -15,8 +15,6 @@ import { ImpactPage } from "@/pages/impact/Index";
 import { MediaPage } from "@/pages/media/Index";
 import { CareersPage } from "@/pages/careers/Index";
 import { ContactPage } from "@/pages/contact/Index";
-import AuthPage from "@/pages/auth/Index";
-import { DashboardPage } from "@/pages/dashboard/Index";
 import { NotFoundPage } from "@/pages/not-found/Index";
 import { PageViewTracker } from "@/components/shared/PageViewTracker";
 import { UtmCapture } from "@/components/shared/UtmCapture";
@@ -49,11 +47,10 @@ const App = () => (
           <Route path="/investors-partners" element={<Navigate to="/work-with-axp" replace />} />
           <Route path="/careers" element={<CareersPage />} />
           <Route path="/contact" element={<ContactPage />} />
-          {/* HomeReady sign-up with email verification, alongside (not replacing)
-              the existing /contact Register Interest route, for comparison. */}
           <Route path="/register" element={<RegisterPage />} />
-          <Route path="/auth" element={<AuthPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
+          {/* Website accounts are retired; /register is the only public sign-up. */}
+          <Route path="/auth" element={<Navigate to="/register" replace />} />
+          <Route path="/dashboard" element={<Navigate to="/register" replace />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>
