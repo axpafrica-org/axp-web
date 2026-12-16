@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { staggerContainer, staggerItem } from "@/lib/motion";
+import { trackClick } from "@/lib/track";
 
 export function ProductHero() {
   const reduce = useReducedMotion();
@@ -14,7 +15,7 @@ export function ProductHero() {
           <h1>HomeReady<span>™</span></h1>
           <h2>Your Journey to Homeownership Starts Here.</h2>
           <p>Build confidence through guidance, financial readiness, mortgage education and better-matched opportunities—at a pace that works for you.</p>
-          <div className="button-row"><Link to="/contact?route=Looking%20for%20a%20Home" className="button button--gold">Register interest <ArrowRight size={16} /></Link><button className="button button--glass" onClick={() => document.getElementById("journey")?.scrollIntoView({ behavior: "smooth" })}>See how it works</button></div>
+          <div className="button-row"><Link to="/register?from=homeready" className="button button--gold" onClick={() => trackClick("register_interest_homeready")}>Register interest <ArrowRight size={16} /></Link><button className="button button--glass" onClick={() => document.getElementById("journey")?.scrollIntoView({ behavior: "smooth" })}>See how it works</button></div>
         </motion.div>
         <motion.div className="ledger-card" variants={staggerItem}>
           <div className="ledger-card-header"><Sparkles size={16} /><span>HomeReady™ guidance covers</span></div>

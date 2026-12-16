@@ -1,17 +1,13 @@
 import { apiFetch } from "@/lib/api";
-import { getAccessToken } from "@/lib/session";
 
 /**
- * Website activity, reported to the AXP CRM.
+ * Website activity, written to the analytics database via POST /api/track.
  *
- * A signed-in visitor's events carry their own access token, so the CRM can
- * attribute them to a real account -- the same way any signed-in request
- * already does. Everyone else is anonymous: sessionId below is scoped to this
- * tab's sessionStorage, not a cookie. It is generated once per tab, dies when
- * the tab closes, and never leaves this browser except as an opaque id with
- * no meaning beyond "these events happened in one visit". Nothing else about
- * the visitor -- no IP address, no device fingerprint -- is collected or
- * sent.
+ * sessionId is scoped to this tab's sessionStorage, not a cookie. It is
+ * generated once per tab, dies when the tab closes, and never leaves this
+ * browser except as an opaque id with no meaning beyond "these events
+ * happened in one visit". Nothing else about the visitor -- no IP address,
+ * no user agent, no device fingerprint -- is collected or sent.
  *
  * Fire-and-forget: a tracking call never blocks, throws to the caller, or
  * shows an error toast (`notify: false`). Losing an analytics event is a
@@ -45,12 +41,10 @@ function deviceType(): "mobile" | "tablet" | "desktop" {
 type EventType = "page_view" | "click";
 
 function send(eventType: EventType, fields: { path?: string; label?: string; targetSlug?: string }) {
-  const token = getAccessToken();
   void apiFetch("/track", {
     method: "POST",
     headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
+      "Content-Type": "application/json"
     },
     body: JSON.stringify({
       eventType,

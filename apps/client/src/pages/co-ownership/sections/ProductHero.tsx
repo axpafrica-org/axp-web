@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { staggerContainer, staggerItem } from "@/lib/motion";
+import { trackClick } from "@/lib/track";
 
 const pillars = ["Progressive ownership", "Proportionate participation", "Income distribution", "Path to full ownership"];
 
@@ -18,7 +19,7 @@ export function ProductHero() {
           <p>A structured pathway that enables members to acquire an interest in property progressively, build their ownership position over time and participate in the economic benefits associated with their share.</p>
           <div className="button-row">
             <button className="button button--gold" onClick={() => document.getElementById("journey")?.scrollIntoView({ behavior: "smooth" })}>Explore Co-Ownership <ArrowRight size={16} /></button>
-            <Link to="/contact" className="button button--glass">Talk to our team</Link>
+            <Link to="/register?from=co-ownership" className="button button--glass" onClick={() => trackClick("register_interest_co_ownership")}>Talk to our team</Link>
           </div>
         </motion.div>
         <motion.div className="co-ledger-card" variants={staggerItem}>

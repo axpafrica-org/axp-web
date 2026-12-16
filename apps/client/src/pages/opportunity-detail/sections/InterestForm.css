@@ -20,40 +20,12 @@
   line-height: 1.75;
 }
 
-.interest-form {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
+.interest-cta {
+  display: flex;
+  align-items: center;
   padding: 32px;
   background: rgba(255,255,255,.06);
   border: 1px solid rgba(255,255,255,.13);
-}
-
-.interest-form label {
-  display: grid;
-  gap: 7px;
-  color: rgba(255,255,255,.65);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: .11em;
-  text-transform: uppercase;
-}
-
-.interest-form input, .interest-form select {
-  width: 100%;
-  min-height: 47px;
-  border: 1px solid rgba(26,35,61,.16);
-  border-radius: 0;
-  background: rgba(255,255,255,.92);
-  color: var(--axp-navy);
-  padding: 11px 12px;
-  font-size: 12px;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.interest-form .button {
-  grid-column: span 2;
 }
 
 @media (max-width: 1120px) {
@@ -69,12 +41,3 @@
   }
 }
 
-@media (max-width: 680px) {
-  .interest-form {
-    grid-template-columns: 1fr;
-  }
-
-  .interest-form .button {
-    grid-column: auto;
-  }
-}

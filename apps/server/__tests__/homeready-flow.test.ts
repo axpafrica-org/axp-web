@@ -4,6 +4,11 @@
 // homeready-db.integration.test.ts.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { trackEvent } = vi.hoisted(() => ({ trackEvent: vi.fn(async () => undefined) }));
+
+vi.mock("../services/analytics-db", () => ({ trackEvent }));
+
 import { createHomeReadyRouter } from "../routes/homeready.route";
 import { createSignupFlow, RATE_LIMITS } from "../services/homeready-signup";
 import { createMemorySignupStore } from "../services/homeready-store";
@@ -54,6 +59,7 @@ beforeEach(() => {
   inserted = [];
   logs = [];
   codes = ["123456", "654321", "111111", "222222", "333333", "444444"];
+  trackEvent.mockClear();
   sendEmail = vi.fn(async (m: EmailMessage) => {
     sent.push(m);
   });
@@ -198,6 +204,31 @@ describe("verify", () => {
     ]);
     // The personal data is gone from the website's store once written.
     expect(store.pending.size).toBe(0);
+  });
+
+  it("records signup_completed with the visitor session id and from label", async () => {
+    const { pendingId } = await register();
+    const res = await post("/verify", {
+      pendingId,
+      code: "123456",
+      sessionId: "visit-abc",
+      label: "opportunity",
+      targetSlug: "lagos-one"
+    });
+    expect(res.status).toBe(200);
+    expect(trackEvent).toHaveBeenCalledWith({
+      eventType: "signup_completed",
+      sessionId: "visit-abc",
+      path: "/register",
+      label: "opportunity",
+      targetSlug: "lagos-one"
+    });
+  });
+
+  it("does not record signup_completed when the code is wrong", async () => {
+    const { pendingId } = await register();
+    await post("/verify", { pendingId, code: "000001", sessionId: "visit-abc" });
+    expect(trackEvent).not.toHaveBeenCalled();
   });
 
   it("greets by first name when no preferred name was given", async () => {
