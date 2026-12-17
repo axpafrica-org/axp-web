@@ -10,7 +10,7 @@ import {
   type HomeReadyFieldErrors
 } from "@repo/shared/homeready";
 import type { HomeReadyLeadRow } from "./leads-db";
-import type { EmailMessage } from "./sendbyte";
+import type { EmailMessage } from "./resend";
 import type { PendingSignup, SignupStore } from "./homeready-store";
 
 /**

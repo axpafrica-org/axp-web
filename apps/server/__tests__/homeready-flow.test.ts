@@ -13,7 +13,7 @@ import { createHomeReadyRouter } from "../routes/homeready.route";
 import { createSignupFlow, RATE_LIMITS } from "../services/homeready-signup";
 import { createMemorySignupStore } from "../services/homeready-store";
 import type { HomeReadyLeadRow } from "../services/leads-db";
-import type { EmailMessage } from "../services/sendbyte";
+import type { EmailMessage } from "../services/resend";
 
 const form = {
   legalName: "  Adaeze   Obi ",
