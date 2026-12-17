@@ -18,7 +18,7 @@ export function ProductHero() {
           <h2>Own progressively. Participate from the start.</h2>
           <p>A structured pathway that enables members to acquire an interest in property progressively, build their ownership position over time and participate in the economic benefits associated with their share.</p>
           <div className="button-row">
-            <button className="button button--gold" onClick={() => document.getElementById("journey")?.scrollIntoView({ behavior: "smooth" })}>Explore Co-Ownership <ArrowRight size={16} /></button>
+            <button className="button button--gold" onClick={() => { trackClick("see_how_it_works_co_ownership"); document.getElementById("journey")?.scrollIntoView({ behavior: "smooth" }); }}>Explore Co-Ownership <ArrowRight size={16} /></button>
             <Link to="/register?from=co-ownership" className="button button--glass" onClick={() => trackClick("register_interest_co_ownership")}>Talk to our team</Link>
           </div>
         </motion.div>
