@@ -3,6 +3,10 @@ import { env } from "../_core/env";
 /**
  * SendByte (https://sendbyte.africa), for transactional email.
  *
+ * Retired: HomeReady email now goes through services/resend.ts. Kept so the
+ * adapter can be re-plugged without rewriting the REST shape. Not imported by
+ * any route.
+ *
  * Plain `fetch` against the REST API the official @sendbyte/node SDK wraps:
  * POST /v1/emails with `Authorization: Bearer <key>`. An `sk_test_` key runs in
  * SendByte's sandbox -- the call behaves the same but nothing is delivered.

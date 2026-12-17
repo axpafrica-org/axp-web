@@ -6,6 +6,7 @@ import { fadeInUp, staggerContainer, staggerItem } from "@/lib/motion";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { formatInputValue, formatNaira, parseInputValue } from "@/lib/format";
 import { buildAmortizationSchedule, calculateMortgage, checkEligibility, ELIGIBILITY_THRESHOLD, type EligibilityResult, type MortgageInputs } from "@/lib/mortgage";
+import { trackClick } from "@/lib/track";
 
 const fields: { key: keyof MortgageInputs; label: string; placeholder: string; full?: boolean; max?: number }[] = [
   { key: "basicSalary", label: "Basic Salary (₦)", placeholder: "e.g., 500,000" },
@@ -73,18 +74,21 @@ export function Calculator() {
   };
 
   const handleCheckEligibility = () => {
+    trackClick("calculator_check_eligibility");
     if (!result) return;
     setEligibility(checkEligibility(result.monthlyRepayment, result.netSalary));
     setEligibilityKey(currentKey);
   };
 
   const handleDownloadPdf = async () => {
+    trackClick("calculator_download_pdf");
     if (!result) return;
     const { downloadRepaymentPlanPdf } = await import("@/lib/mortgage-pdf");
     await downloadRepaymentPlanPdf(numeric, result, schedule, visibleEligibility);
   };
 
   const handleDownloadCsv = async () => {
+    trackClick("calculator_download_csv");
     if (!result) return;
     const { downloadRepaymentPlanCsv } = await import("@/lib/mortgage-csv");
     downloadRepaymentPlanCsv(numeric, result, schedule, visibleEligibility);

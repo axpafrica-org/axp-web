@@ -35,7 +35,11 @@ export const env = {
   SUPABASE_DB_CA_CERT: readEnv(process.env.SUPABASE_DB_CA_CERT) ?? "",
   // Secret for hashing one-time codes and rate-limit keys (32+ random bytes).
   HOMEREADY_OTP_SECRET: readEnv(process.env.HOMEREADY_OTP_SECRET) ?? "",
-  // SendByte, for emailing the one-time code.
+  // Resend, for emailing the one-time code.
+  RESEND_API_KEY: readEnv(process.env.RESEND_API_KEY) ?? "",
+  RESEND_FROM: readEnv(process.env.RESEND_FROM) ?? "",
+  RESEND_BASE_URL: readEnv(process.env.RESEND_BASE_URL) ?? "https://api.resend.com",
+  // SendByte env kept for the retired adapter in services/sendbyte.ts.
   SENDBYTE_API_KEY: readEnv(process.env.SENDBYTE_API_KEY) ?? "",
   SENDBYTE_FROM: readEnv(process.env.SENDBYTE_FROM) ?? "",
   SENDBYTE_BASE_URL: readEnv(process.env.SENDBYTE_BASE_URL) ?? "https://api.sendbyte.africa"

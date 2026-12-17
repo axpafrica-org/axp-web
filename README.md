@@ -50,8 +50,8 @@ under `/api/*`, so there is nothing else to start.
 | `LEADS_DB_URL` | server | Leads database as `leads_website` (INSERT only). See "HomeReady sign-up". |
 | `HOMEREADY_STORE_DB_URL` | server | Leads database as `leads_website_otp` (the `website_otp` schema only). |
 | `HOMEREADY_OTP_SECRET` | server | 32+ random bytes, e.g. `openssl rand -hex 32`. Hashes codes and rate-limit keys. |
-| `SENDBYTE_API_KEY` | server | SendByte key. `sk_test_...` sends nothing (sandbox); `sk_live_...` in production. |
-| `SENDBYTE_FROM` | server | Sender, e.g. `AXP HomeReady <homeready@axpafrica.com>`, on a domain verified in SendByte. |
+| `RESEND_API_KEY` | server | Resend API key (`re_...`). |
+| `RESEND_FROM` | server | Sender, e.g. `AXP HomeReady <homeready@axpafrica.com>`, on a domain verified in Resend. |
 | `SUPABASE_DB_CA_CERT` | server, optional | PEM of the Supabase database CA (Database settings → SSL). Turns on certificate verification. |
 | `VITE_LISTINGS_API_BASE_URL` | browser | Listings feed base URL |
 | `VITE_API_BASE_URL` | browser, optional | Points the site at a different API origin. In production, `https://webapi.axpcrm.cloud` once the API runs on the AXP server (below); unset, the site uses its own Vercel Function. |
@@ -70,7 +70,7 @@ a case per row. The website never updates or deletes a lead, and never reads one
 
 **Flow.** `POST /api/homeready/register` validates the form, keeps it in the
 website's own `website_otp` schema with an HMAC of the code, and emails the code
-through SendByte. `POST /api/homeready/verify` checks the code and inserts the
+through Resend. `POST /api/homeready/verify` checks the code and inserts the
 lead with `verificationMethod = 'OTP'`, `verifiedAt` = now and `consentAt` = the
 time of the original submission, then deletes the pending copy.
 `POST /api/homeready/resend` sends a new code. Codes expire after 10 minutes,
@@ -84,7 +84,7 @@ If any HomeReady variable under "Environment" is missing, or `PRIVACY_NOTICE` is
 the endpoints answer 503 and the rest of the site carries on.
 
 Nothing personal is logged: database errors log their Postgres code only, and
-email errors log SendByte's error code and HTTP status.
+email errors log Resend's error name and HTTP status.
 
 **Leads database roles** (run once by the database owner):
 

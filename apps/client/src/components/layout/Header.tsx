@@ -55,7 +55,7 @@ export function Header() {
                 {openDropdown === item.label && (
                   <div className="nav-dropdown-panel" role="menu">
                     {item.children.map((child) => (
-                      <NavLink key={child.to} to={child.to} className={({ isActive }: NavLinkRenderProps) => (isActive ? "active" : "")} role="menuitem">
+                      <NavLink key={child.to} to={child.to} className={({ isActive }: NavLinkRenderProps) => (isActive ? "active" : "")} role="menuitem" onClick={() => trackClick("nav_click", child.to)}>
                         {child.label}
                       </NavLink>
                     ))}
@@ -68,6 +68,7 @@ export function Header() {
                 to={item.to}
                 end={item.to === "/"}
                 className={({ isActive }: NavLinkRenderProps) => (isActive ? "nav-link active" : "nav-link")}
+                onClick={() => trackClick("nav_click", item.to)}
               >
                 {item.label}
               </NavLink>
@@ -76,6 +77,7 @@ export function Header() {
           <NavLink
             to="/contact"
             className={({ isActive }: NavLinkRenderProps) => (isActive ? "nav-link active" : "nav-link")}
+            onClick={() => trackClick("nav_click", "/contact")}
           >
             Contact
           </NavLink>
@@ -117,20 +119,20 @@ export function Header() {
                 {mobileExpanded === item.label && (
                   <div className="mobile-nav-subgroup">
                     {item.children.map((child) => (
-                      <NavLink key={child.to} to={child.to}>{child.label}<ChevronRight size={16} /></NavLink>
+                      <NavLink key={child.to} to={child.to} onClick={() => trackClick("nav_click", child.to)}>{child.label}<ChevronRight size={16} /></NavLink>
                     ))}
                   </div>
                 )}
               </div>
             ) : (
-              <NavLink key={item.to} to={item.to} end={item.to === "/"}>{item.label}<ChevronRight size={18} /></NavLink>
+              <NavLink key={item.to} to={item.to} end={item.to === "/"} onClick={() => trackClick("nav_click", item.to)}>{item.label}<ChevronRight size={18} /></NavLink>
             )
           )}
-          <NavLink to="/contact">Contact<ChevronRight size={18} /></NavLink>
+          <NavLink to="/contact" onClick={() => trackClick("nav_click", "/contact")}>Contact<ChevronRight size={18} /></NavLink>
           <NavLink to={registerTo} onClick={() => trackClick("register_interest_header")}>
             Register interest<ChevronRight size={18} />
           </NavLink>
-          <Link to="/contact" className="button button--primary">Choose why you’re here <ArrowRight size={16} /></Link>
+          <Link to="/contact" className="button button--primary" onClick={() => trackClick("choose_why_header")}>Choose why you’re here <ArrowRight size={16} /></Link>
         </div>
       )}
     </header>
