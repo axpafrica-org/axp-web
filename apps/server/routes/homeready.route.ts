@@ -4,7 +4,7 @@ import { PRIVACY_NOTICE } from "@repo/shared/homeready";
 import { env } from "../_core/env";
 import { trackEvent } from "../services/analytics-db";
 import { insertHomeReadyLead, isLeadsDbConfigured } from "../services/leads-db";
-import { isEmailConfigured, sendEmail } from "../services/sendbyte";
+import { isEmailConfigured, sendEmail } from "../services/resend";
 import { createPgSignupStore, isSignupStoreConfigured } from "../services/homeready-store";
 import { createSignupFlow, type Failure, type SignupFlow } from "../services/homeready-signup";
 

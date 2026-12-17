@@ -35,7 +35,7 @@ README section "HomeReady sign-up".
 - Services: `apps/server/services/` (`axp-crm.ts` — the only CRM client;
   `leads-db.ts` — the only writer to the leads database, INSERT only, no
   RETURNING; `homeready-signup.ts` / `homeready-store.ts` — the code flow;
-  `sendbyte.ts` — email)
+  `resend.ts` — email; `sendbyte.ts` — retired, not wired)
 - Shared rules: `packages/shared/src/homeready.ts` (form validation, privacy
   notice version, lead source map), used by both apps
 - Tests: `apps/server/_test/infra/` (health, CORS) and `apps/server/__tests__/`
@@ -65,7 +65,7 @@ route file — do not edit `create-app.ts`. Export the Hono router under any nam
 Server:
 
 - `_core/env.ts` — `env.{NODE_ENV, PORT, AXP_CRM_URL, AXP_CRM_ANON_KEY,
-  LEADS_DB_URL, HOMEREADY_STORE_DB_URL, HOMEREADY_OTP_SECRET, SENDBYTE_*,
+  LEADS_DB_URL, HOMEREADY_STORE_DB_URL, HOMEREADY_OTP_SECRET, RESEND_*,
   SUPABASE_DB_CA_CERT}`. Never log names, emails, phones or codes; log database
   errors by code only.
 - `services/axp-crm.ts` — `isCrmConfigured()`, `listKnowledge()`,
