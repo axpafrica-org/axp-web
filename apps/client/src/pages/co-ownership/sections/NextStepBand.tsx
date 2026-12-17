@@ -16,7 +16,7 @@ export function NextStepBand() {
           <p>Explore available Co-Ownership opportunities and understand how progressive property ownership could work for your circumstances.</p>
         </div>
         <div className="co-next-step-action">
-          <Link to="/home-ownership-opportunities" className="button button--gold">Explore Co-Ownership <ArrowRight size={16} /></Link>
+          <Link to="/home-ownership-opportunities" className="button button--gold" onClick={() => trackClick("explore_co_ownership_band")}>Explore Co-Ownership <ArrowRight size={16} /></Link>
           <Link to="/register?from=co-ownership" className="button button--glass" onClick={() => trackClick("register_interest_co_ownership_band")}>Talk to our team</Link>
         </div>
       </motion.div>

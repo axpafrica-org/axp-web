@@ -15,7 +15,7 @@ export function ProductHero() {
           <h1>HomeReady<span>™</span></h1>
           <h2>Your Journey to Homeownership Starts Here.</h2>
           <p>Build confidence through guidance, financial readiness, mortgage education and better-matched opportunities—at a pace that works for you.</p>
-          <div className="button-row"><Link to="/register?from=homeready" className="button button--gold" onClick={() => trackClick("register_interest_homeready")}>Register interest <ArrowRight size={16} /></Link><button className="button button--glass" onClick={() => document.getElementById("journey")?.scrollIntoView({ behavior: "smooth" })}>See how it works</button></div>
+          <div className="button-row"><Link to="/register?from=homeready" className="button button--gold" onClick={() => trackClick("register_interest_homeready")}>Register interest <ArrowRight size={16} /></Link><button className="button button--glass" onClick={() => { trackClick("see_how_it_works_homeready"); document.getElementById("journey")?.scrollIntoView({ behavior: "smooth" }); }}>See how it works</button></div>
         </motion.div>
         <motion.div className="ledger-card" variants={staggerItem}>
           <div className="ledger-card-header"><Sparkles size={16} /><span>HomeReady™ guidance covers</span></div>

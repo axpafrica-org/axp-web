@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, BriefcaseBusiness, Building2, Handshake, Landmark } from "lucide-react";
 import { staggerContainer, staggerItem } from "@/lib/motion";
+import { trackClick } from "@/lib/track";
 
 const focusAreas = [
   { icon: Building2, label: "Property developers" },
@@ -20,7 +21,7 @@ export function Hero() {
           <h1>Can your organisation help make homeownership more possible?</h1>
           <p>AXP welcomes purposeful conversations with organisations that share an interest in accessible homeownership, informed customers and sustainable urban living.</p>
           <div className="button-row">
-            <Link to="/contact?route=Looking%20to%20Collaborate" className="button button--gold">Become a partner <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link to="/contact?route=Looking%20to%20Collaborate" className="button button--gold" onClick={() => trackClick("become_partner_work_with_axp")}>Become a partner <ArrowRight size={16} aria-hidden="true" /></Link>
             <button type="button" className="button button--glass" onClick={() => document.getElementById("collaboration-audiences")?.scrollIntoView({ behavior: "smooth" })}>See who we work with</button>
           </div>
         </motion.div>

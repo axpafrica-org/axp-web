@@ -66,7 +66,7 @@ export function EventFlashCard() {
             {event.location && <li><MapPin size={17} aria-hidden="true" /> {event.location}</li>}
           </ul>
           <div className="event-flash-actions">
-            {item.slug && <Link className="button button--outline event-flash-details" to={`/knowledge/${item.slug}`}>View event details</Link>}
+            {item.slug && <Link className="button button--outline event-flash-details" to={`/knowledge/${item.slug}`} onClick={() => trackClick("view_event_details_home", item.slug)}>View event details</Link>}
             {event.ctaUrl && (
               <a
                 className="button button--primary event-flash-cta"

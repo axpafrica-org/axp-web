@@ -1,6 +1,7 @@
 import "./OpportunityGuidance.css";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check } from "lucide-react";
+import { trackClick } from "@/lib/track";
 
 const readinessSteps = [
   "Understand your ownership readiness",
@@ -26,7 +27,7 @@ export function OpportunityGuidance() {
         </div>
 
         <div className="opportunity-guidance-action">
-          <Link to="/homeready" className="button button--gold">
+          <Link to="/homeready" className="button button--gold" onClick={() => trackClick("start_homeready_opportunities")}>
             Start with HomeReady™ <ArrowRight size={16} />
           </Link>
         </div>
