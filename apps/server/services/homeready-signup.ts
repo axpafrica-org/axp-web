@@ -11,6 +11,7 @@ import {
 } from "@repo/shared/homeready";
 import type { HomeReadyLeadRow } from "./leads-db";
 import type { EmailMessage } from "./resend";
+import { homeReadyCodeEmail } from "./homeready-emails";
 import type { PendingSignup, SignupStore } from "./homeready-store";
 
 /**
@@ -86,25 +87,6 @@ const SEND_FAILED = () =>
 const SAVE_FAILED = () =>
   fail(502, "SIGNUP_SAVE_FAILED", "We couldn't save your details just now. Please try again in a moment.");
 
-function codeEmail(code: string, to: string, idempotencyKey: string): EmailMessage {
-  const minutes = OTP_TTL_SECONDS / 60;
-  return {
-    to,
-    subject: `${code} is your HomeReady verification code`,
-    text:
-      `Your HomeReady verification code is ${code}.\n\n` +
-      `It expires in ${minutes} minutes. If you didn't ask for this, you can ignore this email.\n\n` +
-      `AXP Africa`,
-    html:
-      `<p>Your HomeReady verification code is:</p>` +
-      `<p style="font-size:28px;font-weight:600;letter-spacing:6px;margin:16px 0">${code}</p>` +
-      `<p>It expires in ${minutes} minutes. If you didn't ask for this, you can ignore this email.</p>` +
-      `<p>AXP Africa</p>`,
-    idempotencyKey,
-    tags: ["homeready-otp"]
-  };
-}
-
 export function createSignupFlow(deps: SignupDeps) {
   const now = deps.now ?? (() => new Date());
   const generateCode = deps.generateCode ?? (() => String(randomInt(0, 10 ** OTP_LENGTH)).padStart(OTP_LENGTH, "0"));
@@ -127,10 +109,12 @@ export function createSignupFlow(deps: SignupDeps) {
     return false;
   }
 
-  async function sendCode(pendingId: string, to: string, code: string, sentAt: Date) {
+  async function sendCode(pendingId: string, to: string, name: string, code: string, sentAt: Date) {
     try {
       // One key per code, so a retried request never sends the same code twice.
-      await deps.sendEmail(codeEmail(code, to, `homeready:${pendingId}:${sentAt.getTime()}`));
+      await deps.sendEmail(
+        homeReadyCodeEmail({ code, to, name, idempotencyKey: `homeready:${pendingId}:${sentAt.getTime()}` })
+      );
       return true;
     } catch (error) {
       const detail = error as { code?: unknown; status?: unknown };
@@ -199,7 +183,7 @@ export function createSignupFlow(deps: SignupDeps) {
       claimedAt: null
     });
 
-    if (!(await sendCode(pendingId, lead.email, code, at))) {
+    if (!(await sendCode(pendingId, lead.email, greetingName(lead), code, at))) {
       await deps.store.deletePending(pendingId).catch(() => undefined);
       return SEND_FAILED();
     }
@@ -308,7 +292,7 @@ export function createSignupFlow(deps: SignupDeps) {
       });
     }
 
-    if (!(await sendCode(pending.id, pending.lead.email, code, at))) return SEND_FAILED();
+    if (!(await sendCode(pending.id, pending.lead.email, greetingName(pending.lead), code, at))) return SEND_FAILED();
     return { ok: true, data: { resendAfterSeconds: OTP_RESEND_COOLDOWN_SECONDS, expiresInSeconds: OTP_TTL_SECONDS } };
   }
 
