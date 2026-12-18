@@ -7,9 +7,14 @@
  *
  * Colours come from axpafrica.com: navy #1A233D, gold #D4A02A, cream #F9F7F1,
  * ink #1A283E. The header is a navy band with the reversed (light) logo, so it
- * reads the same in light and dark mode and survives Gmail's dark-mode
- * colour inversion. Apple Mail and Outlook.com get proper dark styles through
- * `prefers-color-scheme` / `[data-ogsc]`.
+ * reads the same in light and dark mode. Apple Mail and Outlook.com get proper
+ * dark styles through `prefers-color-scheme` / `[data-ogsc]`.
+ *
+ * Gmail's iPhone app ignores those and inverts colours itself, which turned
+ * the navy header pale lavender and the gold rules brown. It never inverts
+ * background images, so every colour that must stay as it is (the navy
+ * header, the gold rules) is painted with `solidFill()`: a bgcolor plus a
+ * one-colour `linear-gradient` background image.
  *
  * Every value passed in is text, not markup: callers pass plain strings and
  * this file escapes them. Only `blocks` built with the helpers below become
@@ -42,6 +47,16 @@ export const COMPANY = {
 
 const SERIF = "Lora, Georgia, 'Times New Roman', serif";
 const SANS = "Poppins, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+/**
+ * CSS for a background that keeps its colour in Gmail's dark mode on iPhone.
+ * Gmail inverts background colours but not background images, so the colour
+ * is also drawn as a one-colour gradient. Pair it with the bgcolor attribute
+ * for Outlook on Windows, which ignores both.
+ */
+export function solidFill(color: string) {
+  return `background-color:${color};background-image:linear-gradient(${color},${color})`;
+}
 
 export function escapeHtml(value: string) {
   return value
@@ -90,8 +105,9 @@ export function richParagraph(
 /** A one-time code in a shaded card, with a short note under it. */
 export function codeCard(code: string, note: string): EmailBlock {
   return block(
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px">` +
-      `<tr><td class="axp-code-card" align="center" style="background:${BRAND.cream};border:1px solid ${BRAND.line};border-top:3px solid ${BRAND.gold};border-radius:6px;padding:24px 16px">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;border-collapse:separate">` +
+      `<tr><td bgcolor="${BRAND.gold}" style="${solidFill(BRAND.gold)};height:3px;border-radius:6px 6px 0 0;font-size:0;line-height:0">&nbsp;</td></tr>` +
+      `<tr><td class="axp-code-card" align="center" style="background:${BRAND.cream};border:1px solid ${BRAND.line};border-top:0;border-radius:0 0 6px 6px;padding:24px 16px">` +
       `<div class="axp-code" style="font-family:${SANS};font-size:36px;line-height:1.2;font-weight:700;letter-spacing:10px;color:${BRAND.navy};margin:0 0 8px;padding-left:10px">${escapeHtml(code)}</div>` +
       `<div class="axp-muted" style="font-family:${SANS};font-size:14px;line-height:1.5;color:${BRAND.muted}">${escapeHtml(note)}</div>` +
       `</td></tr></table>`
@@ -164,10 +180,10 @@ a{color:${BRAND.navy}}
 <table role="presentation" class="axp-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.cream}">
 <tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px">
-<tr><td align="center" bgcolor="${BRAND.navy}" style="background:${BRAND.navy};border-radius:6px 6px 0 0;padding:24px 24px 20px">
+<tr><td class="axp-header" align="center" bgcolor="${BRAND.navy}" style="${solidFill(BRAND.navy)};border-radius:6px 6px 0 0;padding:24px 24px 20px">
 <a href="${COMPANY.siteUrl}" style="text-decoration:none"><img src="${COMPANY.logoUrl}" width="120" alt="AXP Africa" style="display:block;width:120px;max-width:120px;height:auto;border:0;outline:none;color:${BRAND.white};font-family:${SANS};font-size:18px;font-weight:600"></a>
 </td></tr>
-<tr><td bgcolor="${BRAND.gold}" style="background:${BRAND.gold};height:4px;font-size:0;line-height:0">&nbsp;</td></tr>
+<tr><td class="axp-gold" bgcolor="${BRAND.gold}" style="${solidFill(BRAND.gold)};height:4px;font-size:0;line-height:0">&nbsp;</td></tr>
 <tr><td class="axp-card axp-pad" bgcolor="${BRAND.white}" style="background:${BRAND.white};border:1px solid ${BRAND.line};border-top:0;border-radius:0 0 6px 6px;padding:36px 40px 24px">
 <h1 class="axp-heading" style="margin:0 0 20px;font-family:${SERIF};font-size:26px;line-height:1.25;font-weight:600;color:${BRAND.navy}">${escapeHtml(input.heading)}</h1>
 ${input.blocks.map((b) => b.html).join("\n")}

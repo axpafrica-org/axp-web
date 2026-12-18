@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { homeReadyCodeEmail } from "../services/homeready-emails";
-import { COMPANY, escapeHtml } from "../services/email-layout";
+import { BRAND, COMPANY, escapeHtml } from "../services/email-layout";
 
 const base = { code: "057318", to: "ada@example.com", name: "Ada", idempotencyKey: "homeready:x:1" };
 
@@ -28,6 +28,13 @@ describe("HomeReady code email", () => {
     expect(html).not.toContain("data:image");
     expect(html).toContain("Enter it within 10 minutes to finish signing up");
     expect(html).toContain('name="color-scheme" content="light dark"');
+  });
+
+  it("paints the navy header and gold rules so Gmail's dark mode keeps them", () => {
+    const { html } = homeReadyCodeEmail(base);
+    expect(html).toContain(`linear-gradient(${BRAND.navy},${BRAND.navy})`);
+    expect(html).toContain(`linear-gradient(${BRAND.gold},${BRAND.gold})`);
+    expect(html).toContain(`bgcolor="${BRAND.navy}"`);
   });
 
   it("escapes the name, which comes from the sign-up form", () => {
