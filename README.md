@@ -115,8 +115,8 @@ TLS is always on for non-local hosts (the URL's `sslmode` is ignored). Set
 `packages/shared/src/homeready.ts` holds the notice's URL and version string
 (for example `PN-2026-01`). The version is written to `"consentVersion"` with
 every lead, so change it whenever the notice's wording changes. It is currently
-`null` (the notice is not published yet). Until it is set, the form renders but
-registrations are refused.
+`https://axpafrica.com`, version `0.1.0`. Set it to `null` to close
+registration: the form still renders, but registrations are refused.
 
 **Lead sources.** `"leadSource"` must match, ignoring case, an active lead
 source in the admin app's Settings → Leads, or the case gets no source. It
