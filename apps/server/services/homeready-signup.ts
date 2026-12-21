@@ -5,6 +5,7 @@ import {
   OTP_RESEND_COOLDOWN_SECONDS,
   OTP_TTL_SECONDS,
   greetingName,
+  normaliseListingSlug,
   resolveLeadSource,
   validateHomeReadyForm,
   type HomeReadyFieldErrors
@@ -172,7 +173,8 @@ export function createSignupFlow(deps: SignupDeps) {
           utmSource: typeof body.utmSource === "string" ? body.utmSource : null,
           utmCampaign: typeof body.utmCampaign === "string" ? body.utmCampaign : null
         }),
-        consentVersion: deps.privacyNotice.version
+        consentVersion: deps.privacyNotice.version,
+        listingSlug: normaliseListingSlug(body.listingSlug)
       },
       codeHash: hashCode(pendingId, code),
       attempts: 0,
@@ -237,7 +239,8 @@ export function createSignupFlow(deps: SignupDeps) {
         consentVersion: lead.consentVersion,
         consentAt: new Date(pending.consentAt),
         verificationMethod: "OTP",
-        verifiedAt: at
+        verifiedAt: at,
+        listingSlug: lead.listingSlug ?? null
       });
     } catch (error) {
       log(`[homeready] lead insert failed: ${String((error as { code?: unknown }).code ?? "unknown")}`);

@@ -20,7 +20,11 @@ Website accounts are users in the CRM's Supabase Auth, proxied through
 The one exception is the HomeReady sign-up (`/register`, `/api/homeready/*`):
 it inserts into `public.leads` in the separate leads database, which the HSG
 admin app reads. Do not change that table, its view or the admin app. See the
-README section "HomeReady sign-up".
+README section "HomeReady sign-up". It writes `"listingSlug"` (added by the
+CRM's leads migration 0002) only when the visitor came from a listing.
+
+Listings are read, never written, from the CRM's separate `axp_listings`
+database through `services/listings-db.ts` (`LISTINGS_DB_URL`).
 
 ## Project Map
 
@@ -34,7 +38,8 @@ README section "HomeReady sign-up".
 - Routes: `apps/server/routes/` (one `<name>.route.ts` per feature, auto-mounted)
 - Services: `apps/server/services/` (`axp-crm.ts` — the only CRM client;
   `leads-db.ts` — the only writer to the leads database, INSERT only, no
-  RETURNING; `homeready-signup.ts` / `homeready-store.ts` — the code flow;
+  RETURNING; `listings-db.ts` — the only reader of the listings database,
+  SELECT on `published_properties` only; `homeready-signup.ts` / `homeready-store.ts` — the code flow;
   `resend.ts` — email; `sendbyte.ts` — retired, not wired)
 - Shared rules: `packages/shared/src/homeready.ts` (form validation, privacy
   notice version, lead source map), used by both apps
@@ -65,7 +70,7 @@ route file — do not edit `create-app.ts`. Export the Hono router under any nam
 Server:
 
 - `_core/env.ts` — `env.{NODE_ENV, PORT, AXP_CRM_URL, AXP_CRM_ANON_KEY,
-  LEADS_DB_URL, HOMEREADY_STORE_DB_URL, HOMEREADY_OTP_SECRET, RESEND_*,
+  LEADS_DB_URL, LISTINGS_DB_URL, HOMEREADY_STORE_DB_URL, HOMEREADY_OTP_SECRET, RESEND_*,
   SUPABASE_DB_CA_CERT}`. Never log names, emails, phones or codes; log database
   errors by code only.
 - `services/axp-crm.ts` — `isCrmConfigured()`, `listKnowledge()`,

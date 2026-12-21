@@ -15,7 +15,12 @@ import { getPool } from "./pg";
  * behaves identically against Postgres and the in-memory store used in tests.
  */
 
-export type PendingLead = HomeReadyLeadInput & { leadSource: string; consentVersion: string };
+export type PendingLead = HomeReadyLeadInput & {
+  leadSource: string;
+  consentVersion: string;
+  /** The listing the visitor registered from. Absent on sign-ups held before it existed. */
+  listingSlug?: string | null;
+};
 
 export type PendingSignup = {
   id: string;

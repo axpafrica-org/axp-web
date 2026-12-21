@@ -71,6 +71,23 @@ export function resolveLeadSource(utm: { utmSource?: string | null; utmCampaign?
 }
 
 /* ------------------------------------------------------------------------ */
+/* Listing                                                                   */
+/* ------------------------------------------------------------------------ */
+
+/**
+ * The listing a registration came from, written to leads."listingSlug" so the
+ * AXP CRM saves the estate on the case. Only a value that could be a
+ * listing's web address is kept (the CRM's own rule, at most 200 characters);
+ * anything else is dropped rather than refused, because it is context, not a
+ * field the visitor filled in.
+ */
+export function normaliseListingSlug(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const slug = value.trim();
+  return slug.length > 0 && slug.length <= 200 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) ? slug : null;
+}
+
+/* ------------------------------------------------------------------------ */
 /* Field rules                                                               */
 /* ------------------------------------------------------------------------ */
 

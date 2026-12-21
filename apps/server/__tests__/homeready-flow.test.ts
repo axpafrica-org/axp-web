@@ -199,11 +199,20 @@ describe("verify", () => {
         consentVersion: "PN-TEST-01",
         consentAt,
         verificationMethod: "OTP",
-        verifiedAt: new Date(clock)
+        verifiedAt: new Date(clock),
+        listingSlug: null
       }
     ]);
     // The personal data is gone from the website's store once written.
     expect(store.pending.size).toBe(0);
+  });
+
+  it("saves the listing a visitor registered from, and drops a value that is not a listing address", async () => {
+    const first = await register({ ...form, listingSlug: "palm-court-lekki" });
+    await post("/verify", { pendingId: first.pendingId, code: "123456" });
+    const second = await register({ ...form, email: "bayo@example.com", phone: "+234 803 765 4321", listingSlug: "Palm Court/../x" });
+    await post("/verify", { pendingId: second.pendingId, code: "654321" });
+    expect(inserted.map((r) => r.listingSlug)).toEqual(["palm-court-lekki", null]);
   });
 
   it("records signup_completed with the visitor session id and from label", async () => {
