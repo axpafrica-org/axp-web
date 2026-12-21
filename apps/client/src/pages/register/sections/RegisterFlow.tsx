@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { registerInterest } from "@/lib/homeready";
-import { getSessionId } from "@/lib/track";
+import { portalHref } from "@/lib/portal";
+import { getSessionId, trackClick } from "@/lib/track";
 import { readUtm } from "@/lib/utm";
 import { CodeStep } from "./CodeStep";
 import { DetailsForm, EMPTY_DETAILS, type DetailsValues } from "./DetailsForm";
@@ -118,6 +119,12 @@ export function RegisterFlow({ from, route, slug, opportunityTitle, analyticsLab
             <Link to={doneCta.to} className="button button--primary">
               {doneCta.label}
             </Link>
+            <p className="register-portal-note">
+              Want to follow your progress?{" "}
+              <a href={portalHref("/sign-up")} onClick={() => trackClick("portal_sign_up_after_register")}>
+                Create your HomeReady account
+              </a>
+            </p>
           </div>
         )}
       </div>

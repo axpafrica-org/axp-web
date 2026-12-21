@@ -58,10 +58,8 @@ describe("removed scaffold endpoints", () => {
 describe("account routes with the CRM unconfigured", () => {
   it("answers 503 rather than failing obscurely", async () => {
     const res = await app.fetch(
-      new Request("http://localhost/api/account/sign-in", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email: "ada@example.com", password: "password1234" })
+      new Request("http://localhost/api/account/me", {
+        headers: { Authorization: "Bearer token-1" }
       })
     );
     expect(res.status).toBe(503);
