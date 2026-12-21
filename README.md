@@ -18,6 +18,7 @@ Vercel project on one origin.
 | --- | --- |
 | `GET /api/health` | Liveness check |
 | `GET /api/knowledge` | Published Knowledge Centre posts from the CRM |
+| `GET /api/properties`, `GET /api/properties/:slug` | Published listings from the listings database (see below) |
 | `POST /api/leads` | Files an enquiry into the CRM queue |
 | `/api/account/*` | Website accounts: sign-up, sign-in, refresh, me, sign-out, resend-confirmation |
 | `/api/homeready/*` | HomeReady sign-up for `/register`: register, verify, resend (see below) |
@@ -27,8 +28,17 @@ which is reached only from the server (see `apps/server/services/axp-crm.ts`).
 Website accounts are users in the CRM's Supabase Auth: sign-up creates the user
 (the CRM emails a confirmation link back to `/auth`) and registers them as a CRM
 contact. The browser keeps the session tokens; `apps/client/src/lib/session.ts`
-owns them. Home-ownership listings come from a separate
-platform API (`VITE_LISTINGS_API_BASE_URL`), called from the browser.
+owns them.
+
+Listings are published from the AXP CRM's Properties module. When an SPG
+Senior approves an estate for the website, the CRM writes it to the
+`axp_listings` database; unpublishing removes it. With `LISTINGS_DB_URL` set,
+`/api/properties` reads the `published_properties` view there as
+`listings_website`, a role that can read that view and nothing else
+(`apps/server/services/listings-db.ts`). Without it, the route falls back to
+the old read from the CRM's Supabase. When someone presses Register interest on
+a listing's page, `/register` carries the listing's slug and the lead is saved
+with it in `"listingSlug"`, so the CRM files the case under that estate.
 
 ## Local development
 
@@ -48,6 +58,7 @@ under `/api/*`, so there is nothing else to start.
 | `AXP_CRM_URL` | server | AXP CRM (Supabase) URL |
 | `AXP_CRM_ANON_KEY` | server | CRM anon key. Without it the Knowledge Centre falls back to built-in content and enquiries answer 503. |
 | `LEADS_DB_URL` | server | Leads database as `leads_website` (INSERT only). See "HomeReady sign-up". |
+| `LISTINGS_DB_URL` | server | Listings database as `listings_website` (reads `published_properties` only). Unset, listings fall back to the CRM read. |
 | `HOMEREADY_STORE_DB_URL` | server | Leads database as `leads_website_otp` (the `website_otp` schema only). |
 | `HOMEREADY_OTP_SECRET` | server | 32+ random bytes, e.g. `openssl rand -hex 32`. Hashes codes and rate-limit keys. |
 | `RESEND_API_KEY` | server | Resend API key (`re_...`). |

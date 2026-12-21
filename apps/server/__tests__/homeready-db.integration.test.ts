@@ -88,6 +88,7 @@ describe.skipIf(!adminUrl)("leads database (Postgres)", () => {
     consentAt: new Date("2026-11-24T10:00:00Z"),
     verificationMethod: "OTP",
     verifiedAt: new Date("2026-11-24T10:01:30Z"),
+    listingSlug: null,
     ...patch
   });
 
@@ -153,13 +154,21 @@ describe.skipIf(!adminUrl)("leads database (Postgres)", () => {
       consent_version: "PN-TEST-01",
       consent_at: new Date("2026-11-24T10:00:00Z"),
       verification_method: "OTP",
-      verified_at: new Date("2026-11-24T10:02:00Z")
+      verified_at: new Date("2026-11-24T10:02:00Z"),
+      listing_slug: null
     });
     expect(rows[0].lead_id).toMatch(/^\d+$/);
     expect(rows[0].created_at).toBeInstanceOf(Date);
 
     // The pending sign-up (and its personal data) is gone.
     expect((await admin.query("select count(*) as n from website_otp.pending_signups")).rows[0].n).toBe("0");
+  });
+
+  it("a sign-up from a listing's page saves its slug, visible as listing_slug", async () => {
+    await admin.query("truncate public.leads");
+    await insertHomeReadyLead(row({ listingSlug: "palm-court-lekki" }), asWebsite);
+    const { rows } = await admin.query("select listing_slug from public.homeready_leads");
+    expect(rows).toEqual([{ listing_slug: "palm-court-lekki" }]);
   });
 
   it("the insert sends no RETURNING and works as the INSERT-only role", async () => {

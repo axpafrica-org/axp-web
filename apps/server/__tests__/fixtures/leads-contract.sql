@@ -27,6 +27,19 @@ select lead_id::text as lead_id, created_at, created_at as updated_at, "legalNam
        "verificationMethod" as verification_method, "verifiedAt" as verified_at
 from public.leads;
 
+-- The AXP CRM's leads migration 0002 (lead listing slug): the nullable
+-- column, its length check, and the view's new last column. The view keeps
+-- this fixture's own earlier columns.
+alter table public.leads add column if not exists "listingSlug" text;
+alter table public.leads add constraint leads_listing_slug_length check ("listingSlug" is null or char_length("listingSlug") <= 200);
+create or replace view public.homeready_leads as
+select lead_id::text as lead_id, created_at, created_at as updated_at, "legalName" as legal_name,
+       "preferredName" as preferred_name, email, phone, "applicationType" as application_type,
+       "leadSource" as lead_source, "consentVersion" as consent_version, "consentAt" as consent_at,
+       "verificationMethod" as verification_method, "verifiedAt" as verified_at,
+       "listingSlug" as listing_slug
+from public.leads;
+
 -- RLS on, as in Supabase.
 alter table public.leads enable row level security;
 

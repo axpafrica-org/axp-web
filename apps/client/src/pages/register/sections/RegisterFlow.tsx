@@ -40,7 +40,11 @@ export function RegisterFlow({ from, route, slug, opportunityTitle, analyticsLab
 
   const submitDetails = async (details: DetailsValues) => {
     setSubmitting(true);
-    const result = await registerInterest({ ...details, ...readUtm() });
+    const result = await registerInterest({
+      ...details,
+      ...readUtm(),
+      listingSlug: from === "opportunity" && slug ? slug : null
+    });
     setSubmitting(false);
 
     if (result.ok) {

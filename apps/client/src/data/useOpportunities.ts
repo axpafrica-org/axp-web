@@ -34,7 +34,7 @@ export function useOpportunities() {
           return;
         }
         const payload = (await response.json()) as
-          | { ok: true; data: { properties: CrmProperty[]; source: "crm" | "unconfigured" } }
+          | { ok: true; data: { properties: CrmProperty[]; source: "listings" | "crm" | "unconfigured" } }
           | { ok: false };
         if (cancelled || !payload.ok) {
           setStatus("unavailable");
@@ -76,7 +76,7 @@ export function useOpportunity(slug: string | undefined) {
           return;
         }
         const payload = (await response.json()) as
-          | { ok: true; data: { property: CrmProperty | null; source: "crm" | "unconfigured" } }
+          | { ok: true; data: { property: CrmProperty | null; source: "listings" | "crm" | "unconfigured" } }
           | { ok: false };
         if (cancelled || !payload.ok || !payload.data.property) {
           setStatus("empty");

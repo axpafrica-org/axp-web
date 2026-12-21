@@ -49,6 +49,8 @@ export type RegisterRequest = {
   website: string;
   utmSource: string | null;
   utmCampaign: string | null;
+  /** The listing the visitor registered from, so the CRM saves the estate. */
+  listingSlug: string | null;
 };
 
 export function registerInterest(body: RegisterRequest) {
