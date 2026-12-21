@@ -55,86 +55,15 @@ const goTrueSession = {
   user: { id: "u1", email: "ada@example.com", user_metadata: { full_name: "Ada Obi" } }
 };
 
-describe("POST /api/account/sign-up", () => {
-  it("creates the account, records a CRM contact and asks for email confirmation", async () => {
-    const calls = stubCrm({
-      "/auth/v1/signup": { status: 200, body: { id: "u1", email: "ada@example.com" } },
-      "/rest/v1/rpc/register_website_customer": { status: 200, body: null }
-    });
-
-    const res = await call("/sign-up", {
-      body: { name: "Ada Obi", email: "ada@example.com", password: "password1234", phone: "+234" }
-    });
-
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, data: { status: "confirm_email" } });
-
-    const signup = calls.find((c) => c.path.startsWith("/auth/v1/signup"));
-    expect(signup?.path).toContain(`redirect_to=${encodeURIComponent("https://www.axpafrica.com/auth")}`);
-    expect(JSON.parse(String(signup?.init?.body))).toEqual({
-      email: "ada@example.com",
-      password: "password1234",
-      data: { full_name: "Ada Obi" }
-    });
-
-    const contact = calls.find((c) => c.path === "/rest/v1/rpc/register_website_customer");
-    expect(JSON.parse(String(contact?.init?.body))).toEqual({
-      p_email: "ada@example.com",
-      p_full_name: "Ada Obi",
-      p_phone: "+234"
-    });
-  });
-
-  it("still succeeds when recording the CRM contact fails", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    stubCrm({
-      "/auth/v1/signup": { status: 200, body: { id: "u1" } },
-      "/rest/v1/rpc/register_website_customer": { status: 500, body: { message: "boom" } }
-    });
-
-    const res = await call("/sign-up", { body: { name: "Ada", email: "ada@example.com", password: "password1234" } });
-    expect(res.status).toBe(200);
-  });
-
-  it("rejects a short password before calling the CRM", async () => {
+describe("website sign-up and sign-in have moved to the customer portal", () => {
+  it.each(["/sign-up", "/sign-in"])("%s answers 410 ACCOUNTS_MOVED without calling the CRM", async (path) => {
     const calls = stubCrm({});
-    const res = await call("/sign-up", { body: { name: "Ada", email: "ada@example.com", password: "short" } });
-    expect(res.status).toBe(400);
+    const res = await call(path, { body: { name: "Ada", email: "ada@example.com", password: "password1234" } });
+    expect(res.status).toBe(410);
+    const body = await res.json();
+    expect(body).toMatchObject({ ok: false, error: { code: "ACCOUNTS_MOVED" } });
+    expect(body.error.message).toContain("https://app.axpafrica.com/sign-in");
     expect(calls).toHaveLength(0);
-  });
-});
-
-describe("POST /api/account/sign-in", () => {
-  it("returns the session in the site's shape", async () => {
-    stubCrm({ "/auth/v1/token": { status: 200, body: goTrueSession } });
-
-    const res = await call("/sign-in", { body: { email: "ada@example.com", password: "password1234" } });
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      ok: true,
-      data: {
-        session: {
-          accessToken: "access-1",
-          refreshToken: "refresh-1",
-          expiresAt: 2_000_000_000,
-          user: { id: "u1", email: "ada@example.com", name: "Ada Obi" }
-        }
-      }
-    });
-  });
-
-  it("maps wrong credentials to 401 INVALID_CREDENTIALS", async () => {
-    stubCrm({ "/auth/v1/token": { status: 400, body: { error_code: "invalid_credentials", msg: "Invalid login credentials" } } });
-    const res = await call("/sign-in", { body: { email: "ada@example.com", password: "nope" } });
-    expect(res.status).toBe(401);
-    expect(await res.json()).toMatchObject({ error: { code: "INVALID_CREDENTIALS" } });
-  });
-
-  it("maps an unconfirmed email to 403 EMAIL_NOT_CONFIRMED", async () => {
-    stubCrm({ "/auth/v1/token": { status: 400, body: { error_code: "email_not_confirmed" } } });
-    const res = await call("/sign-in", { body: { email: "ada@example.com", password: "password1234" } });
-    expect(res.status).toBe(403);
-    expect(await res.json()).toMatchObject({ error: { code: "EMAIL_NOT_CONFIRMED" } });
   });
 });
 

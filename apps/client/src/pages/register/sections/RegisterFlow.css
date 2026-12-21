@@ -506,6 +506,20 @@
   max-width: 420px;
 }
 
+.register-portal-note {
+  margin: 20px auto 0;
+  max-width: 420px;
+  font-size: 14px;
+  color: #4f5564;
+}
+
+.register-portal-note a {
+  color: var(--axp-navy);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .register-check {
   display: block;
   width: 60px;

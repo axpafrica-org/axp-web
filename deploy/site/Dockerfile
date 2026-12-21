@@ -15,6 +15,10 @@ WORKDIR /src
 RUN npm install -g pnpm@10 --no-fund --no-audit --loglevel=error
 COPY . .
 RUN pnpm install --frozen-lockfile
+# The dev site links to the dev customer portal; production (Vercel) uses the
+# default in apps/client/src/lib/portal.ts.
+ARG VITE_PORTAL_URL=https://dev.app.axpafrica.com
+ENV VITE_PORTAL_URL=$VITE_PORTAL_URL
 RUN pnpm run build
 # /version.txt lets deploy.sh and the workflow see which commit is served.
 ARG GIT_SHA=unknown

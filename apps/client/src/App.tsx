@@ -19,6 +19,7 @@ import { NotFoundPage } from "@/pages/not-found/Index";
 import { PageViewTracker } from "@/components/shared/PageViewTracker";
 import { UtmCapture } from "@/components/shared/UtmCapture";
 import { RegisterPage } from "@/pages/register/Index";
+import { PortalRedirect } from "@/components/shared/PortalRedirect";
 
 const queryClient = new QueryClient();
 
@@ -49,8 +50,12 @@ const App = () => (
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/register" element={<RegisterPage />} />
           {/* Website accounts are retired; /register is the only public sign-up. */}
-          <Route path="/auth" element={<Navigate to="/register" replace />} />
-          <Route path="/dashboard" element={<Navigate to="/register" replace />} />
+          {/* Website accounts moved to the customer portal (portal plan decision 4). */}
+          <Route path="/auth" element={<PortalRedirect to="/sign-in" />} />
+          <Route path="/sign-in" element={<PortalRedirect to="/sign-in" />} />
+          <Route path="/login" element={<PortalRedirect to="/sign-in" />} />
+          <Route path="/sign-up" element={<PortalRedirect to="/sign-up" />} />
+          <Route path="/dashboard" element={<PortalRedirect to="/" />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>
