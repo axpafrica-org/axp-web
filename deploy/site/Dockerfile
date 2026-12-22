@@ -19,6 +19,9 @@ RUN pnpm install --frozen-lockfile
 # default in apps/client/src/lib/portal.ts.
 ARG VITE_PORTAL_URL=https://dev.app.axpafrica.com
 ENV VITE_PORTAL_URL=$VITE_PORTAL_URL
+# The address in the home page's structured data (apps/client/site-url.ts).
+ARG VITE_SITE_URL=https://dev.axpafrica.com
+ENV VITE_SITE_URL=$VITE_SITE_URL
 RUN pnpm run build
 # /version.txt lets deploy.sh and the workflow see which commit is served.
 ARG GIT_SHA=unknown
