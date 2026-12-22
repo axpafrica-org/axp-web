@@ -17,7 +17,7 @@ Vercel project on one origin.
 | Route | What it does |
 | --- | --- |
 | `GET /api/health` | Liveness check |
-| `GET /api/knowledge` | Published Knowledge Centre posts from the CRM |
+| `GET /api/knowledge` | Knowledge Centre posts. None for now: the site shows its built-in guides (see below) |
 | `GET /api/properties`, `GET /api/properties/:slug` | Published listings from the listings database (see below) |
 | `POST /api/leads` | Files an enquiry into the CRM queue |
 | `/api/account/*` | Website accounts: sign-up, sign-in, refresh, me, sign-out, resend-confirmation |
@@ -40,6 +40,12 @@ the old read from the CRM's Supabase. When someone presses Register interest on
 a listing's page, `/register` carries the listing's slug and the lead is saved
 with it in `"listingSlug"`, so the CRM files the case under that estate.
 
+Knowledge Centre articles used to come from the old CRM's Supabase, which has
+been off since December 2026. The new CRM does not send any to the website yet,
+so the page shows the guides in `apps/client/src/data/knowledge.ts`. To bring
+articles back, read them in `apps/server/services/knowledge.ts`: the page, the
+article pages, the home page event card and the sitemap follow.
+
 ## Local development
 
 ```bash
@@ -56,7 +62,7 @@ under `/api/*`, so there is nothing else to start.
 | Variable | Where | Purpose |
 | --- | --- | --- |
 | `AXP_CRM_URL` | server | AXP CRM (Supabase) URL |
-| `AXP_CRM_ANON_KEY` | server | CRM anon key. Without it the Knowledge Centre falls back to built-in content and enquiries answer 503. |
+| `AXP_CRM_ANON_KEY` | server | CRM anon key. Without it enquiries answer 503. |
 | `LEADS_DB_URL` | server | Leads database as `leads_website` (INSERT only). See "HomeReady sign-up". |
 | `LISTINGS_DB_URL` | server | Listings database as `listings_website` (reads `published_properties` only). Unset, listings fall back to the CRM read. |
 | `HOMEREADY_STORE_DB_URL` | server | Leads database as `leads_website_otp` (the `website_otp` schema only). |
@@ -163,7 +169,7 @@ HOMEREADY_TEST_PG_URL=postgres://postgres@127.0.0.1:55432/postgres pnpm test
 | --- | --- | --- |
 | `/sitemap-pages.xml` | The fixed pages | `apps/client/scripts/generate-sitemap.mjs`, after every build |
 | `/sitemap-estates.xml` | Published estates | `GET /api/sitemap/estates`, from the listings database |
-| `/sitemap-articles.xml` | Published Knowledge Centre posts | `GET /api/sitemap/articles`, from the CRM |
+| `/sitemap-articles.xml` | Published Knowledge Centre posts, once they have a source | `GET /api/sitemap/articles`, from `services/knowledge.ts` |
 
 The script reads the routes in `App.tsx`, leaving out redirects, `/register` and
 the old account addresses. It uses the address in `VITE_SITE_URL` (see

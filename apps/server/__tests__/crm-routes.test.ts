@@ -1,6 +1,6 @@
-// The two routes the public site depends on, with the AXP CRM unconfigured
-// (see _test/setup.ts): the Knowledge Centre degrades to its fallback content,
-// and an enquiry is refused honestly rather than silently dropped.
+// The routes that used the old AXP CRM, with it unconfigured (see
+// _test/setup.ts): an enquiry is refused honestly rather than silently dropped.
+// The Knowledge Centre has its own test, knowledge.route.test.ts.
 
 import { describe, expect, it } from "vitest";
 import app from "../_core/create-app";
@@ -14,20 +14,6 @@ function postLead(body: unknown) {
     })
   );
 }
-
-describe("GET /api/knowledge", () => {
-  it("answers 200 with no posts when the CRM is unconfigured", async () => {
-    const res = await app.fetch(new Request("http://localhost/api/knowledge"));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, data: { posts: [], source: "unconfigured" } });
-  });
-
-  it("answers 200 with no article for a detail route when the CRM is unconfigured", async () => {
-    const res = await app.fetch(new Request("http://localhost/api/knowledge/example-article"));
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, data: { post: null, source: "unconfigured" } });
-  });
-});
 
 describe("POST /api/leads", () => {
   it("rejects an enquiry without a valid email", async () => {

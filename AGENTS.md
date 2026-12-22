@@ -75,8 +75,9 @@ Server:
   LEADS_DB_URL, LISTINGS_DB_URL, HOMEREADY_STORE_DB_URL, HOMEREADY_OTP_SECRET, RESEND_*,
   SUPABASE_DB_CA_CERT}`. Never log names, emails, phones or codes; log database
   errors by code only.
-- `services/axp-crm.ts` — `isCrmConfigured()`, `listKnowledge()`,
-  `createLead(input)`, `registerCustomer(input)`, the account calls
+- `services/knowledge.ts` — `isKnowledgeConfigured()`, `listKnowledge()`,
+  `getKnowledgePost(slug)`. The one place articles come from; no source for now.
+- `services/axp-crm.ts` — `isCrmConfigured()`, `createLead(input)`, `registerCustomer(input)`, the account calls
   (`signUpAccount`, `signInAccount`, `refreshAccountSession`, `getAccountUser`,
   `signOutAccount`, `resendConfirmation`), `class CrmUnconfiguredError`. An
   unconfigured CRM must degrade gracefully, never crash the site.

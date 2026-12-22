@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { apiFailure } from "@repo/shared/http";
-import { CrmRequestError, isCrmConfigured, listKnowledge } from "../services/axp-crm";
+import { isKnowledgeConfigured, listKnowledge } from "../services/knowledge";
 import { ListingsDbError, isListingsDbConfigured, listListings } from "../services/listings-db";
 
 /**
@@ -41,7 +41,7 @@ const estates: Kind = {
 const articles: Kind = {
   parent: "/knowledge",
   path: "/knowledge/",
-  slugs: async () => (isCrmConfigured() ? (await listKnowledge()).map((post) => post.slug) : [])
+  slugs: async () => (isKnowledgeConfigured() ? (await listKnowledge()).map((post) => post.slug) : [])
 };
 
 sitemapRouter.get("/estates", (c) => respond(c, "estates", estates));
@@ -59,9 +59,8 @@ async function respond(c: Context, name: string, kind: Kind) {
       "Content-Type": "application/xml; charset=utf-8"
     });
   } catch (error) {
-    // The code only: a database or CRM message can quote values.
-    const code =
-      error instanceof ListingsDbError ? error.code : error instanceof CrmRequestError ? error.status : "unknown";
+    // The code only: a database message can quote values.
+    const code = error instanceof ListingsDbError ? error.code : "unknown";
     console.error(`[sitemap] could not list ${name} (${code})`);
     // 503, not an empty list: search engines keep what they know and retry.
     return c.json(apiFailure("SITEMAP_UNAVAILABLE", "This sitemap is temporarily unavailable."), 503);
