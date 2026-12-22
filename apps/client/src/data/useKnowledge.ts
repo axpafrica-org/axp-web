@@ -3,18 +3,15 @@ import { apiFetch } from "@/lib/api";
 import { knowledgeItems, type KnowledgeItem } from "./knowledge";
 
 /**
- * The Knowledge Centre, edited in the AXP CRM.
+ * The Knowledge Centre's articles.
  *
- * Falls back to the built-in list. That is deliberate rather than lazy: the CRM
- * has no posts in it yet, and a marketing page that goes blank the moment a
- * backend is introduced is a worse page than the one it replaced. So the static
- * items keep showing until somebody publishes a real post, and from then on the
- * published posts win.
+ * Falls back to the built-in list, which is what shows today: the server has no
+ * source of articles for now (apps/server/services/knowledge.ts). Once it has
+ * one, the static items keep showing until somebody publishes a real post, and
+ * from then on the published posts win.
  *
- * Goes through `apiFetch` -- and therefore through the site's own server, which
- * holds the CRM credentials. Frontend code never talks to the CRM directly:
- * AGENTS.md forbids it, and it would put the CRM's key in every visitor's
- * browser.
+ * Goes through `apiFetch`, and therefore through the site's own server.
+ * Frontend code never talks to the CRM directly: AGENTS.md forbids it.
  */
 
 export type KnowledgePost = {
