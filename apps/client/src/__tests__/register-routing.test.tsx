@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
@@ -44,11 +44,29 @@ describe("Header", () => {
       </MemoryRouter>
     );
     const links = screen.getAllByRole("link", { name: /Register interest/i });
-    expect(links.length).toBeGreaterThan(0);
+    expect(links).toHaveLength(1);
     expect(links[0].getAttribute("href")).toBe("/register?from=header");
     const signIn = screen.getAllByRole("link", { name: /^Sign in$/i })
     expect(signIn[0].getAttribute("href")).toBe("https://app.axpafrica.com/sign-in");
     expect(screen.queryByRole("link", { name: /^Dashboard$/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Speak to an advisor/i })).toBeNull();
+  });
+
+  it("links each page once in the phone menu", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <Header />
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Toggle navigation/i }));
+    const menu = container.querySelector<HTMLElement>(".mobile-nav");
+    if (!menu) throw new Error("phone menu did not open");
+    const hrefs = within(menu)
+      .getAllByRole("link")
+      .map((link) => link.getAttribute("href"));
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    expect(hrefs).toContain("/contact");
+    expect(hrefs).toContain("/register?from=header");
   });
 });
 
