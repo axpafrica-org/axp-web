@@ -66,6 +66,7 @@ under `/api/*`, so there is nothing else to start.
 | `SUPABASE_DB_CA_CERT` | server, optional | PEM of the Supabase database CA (Database settings → SSL). Turns on certificate verification. |
 | `VITE_LISTINGS_API_BASE_URL` | browser | Listings feed base URL |
 | `VITE_API_BASE_URL` | browser, optional | Points the site at a different API origin. In production, `https://webapi.axpcrm.cloud` once the API runs on the AXP server (below); unset, the site uses its own Vercel Function. |
+| `VITE_SITE_URL` | build, optional | The site's own address, for the structured data in `index.html`. Unset, the live Vercel build uses `https://www.axpafrica.com`, a preview uses its own address, and any other build leaves it out. The dev site image sets it. |
 
 Browser variables must start with `VITE_` and are public. Never put a secret in one.
 

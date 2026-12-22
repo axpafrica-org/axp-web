@@ -7,6 +7,7 @@ import fs from 'node:fs/promises';
 import nodePath from 'node:path';
 import { componentTagger } from 'lovable-tagger';
 import path from "path";
+import { siteUrlPlugin } from './site-url';
 
 import { parse } from '@babel/parser';
 import _traverse from '@babel/traverse';
@@ -240,6 +241,7 @@ export default defineConfig(({ mode, command }) => {
       componentTagger(),
       react(),
       cdnPrefixImages(),
+      siteUrlPlugin({ ...process.env, ...loadEnv(mode, path.resolve(__dirname, '../..'), 'VITE_') }),
     ].filter(Boolean),
     resolve: {
       alias: {
