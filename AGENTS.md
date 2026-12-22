@@ -36,6 +36,8 @@ database through `services/listings-db.ts` (`LISTINGS_DB_URL`).
   vercel-entry.ts, dev-server.ts)
 - Middleware: `apps/server/middlewares/` (not-found, on-error)
 - Routes: `apps/server/routes/` (one `<name>.route.ts` per feature, auto-mounted)
+- Sitemaps: `/api/sitemap/estates` and `/api/sitemap/articles` answer XML, not the
+  JSON envelope (`routes/sitemap.route.ts`; see the README section "Sitemap")
 - Services: `apps/server/services/` (`axp-crm.ts` — the only CRM client;
   `leads-db.ts` — the only writer to the leads database, INSERT only, no
   RETURNING; `listings-db.ts` — the only reader of the listings database,

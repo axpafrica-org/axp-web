@@ -157,12 +157,24 @@ HOMEREADY_TEST_PG_URL=postgres://postgres@127.0.0.1:55432/postgres pnpm test
 
 ## Sitemap
 
-`apps/client/scripts/generate-sitemap.mjs` runs after every build. It writes
-`/sitemap.xml` from the routes in `App.tsx`, leaving out redirects, `/register`
-and the old account addresses, and adds the sitemap's address to `robots.txt`.
-It uses the address in `VITE_SITE_URL` (see Environment); a build without one
-gets no sitemap. Estate and article pages are not listed, because they are
-published in the CRM between builds.
+`/sitemap.xml` is an index of three sitemaps, and `robots.txt` points to it:
+
+| Sitemap | Lists | Comes from |
+| --- | --- | --- |
+| `/sitemap-pages.xml` | The fixed pages | `apps/client/scripts/generate-sitemap.mjs`, after every build |
+| `/sitemap-estates.xml` | Published estates | `GET /api/sitemap/estates`, from the listings database |
+| `/sitemap-articles.xml` | Published Knowledge Centre posts | `GET /api/sitemap/articles`, from the CRM |
+
+The script reads the routes in `App.tsx`, leaving out redirects, `/register` and
+the old account addresses. It uses the address in `VITE_SITE_URL` (see
+Environment); a build without one gets no sitemap.
+
+The other two are read on every request, so an estate is listed when it is
+published and dropped when it is unpublished, with no build. When a source is
+down they answer 503 and the fixed pages still work. In production
+`apps/client/vercel.json` sends them to the API on the AXP server, because the
+site's own Vercel Function has no listings database; on dev,
+`deploy/site/nginx.conf` does.
 
 ## Deploying (Vercel)
 
