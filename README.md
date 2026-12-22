@@ -66,6 +66,7 @@ under `/api/*`, so there is nothing else to start.
 | `SUPABASE_DB_CA_CERT` | server, optional | PEM of the Supabase database CA (Database settings → SSL). Turns on certificate verification. |
 | `VITE_LISTINGS_API_BASE_URL` | browser | Listings feed base URL |
 | `VITE_API_BASE_URL` | browser, optional | Points the site at a different API origin. In production, `https://webapi.axpcrm.cloud` once the API runs on the AXP server (below); unset, the site uses its own Vercel Function. |
+| `VITE_SITE_URL` | build, optional | The site's own address, for the structured data in `index.html`. Unset, the live Vercel build uses `https://www.axpafrica.com`, a preview uses its own address, and any other build leaves it out. The dev site image sets it. |
 
 Browser variables must start with `VITE_` and are public. Never put a secret in one.
 
@@ -153,6 +154,15 @@ throwaway Postgres database. The integration test is skipped unless
 docker run --rm -d -p 55432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
 HOMEREADY_TEST_PG_URL=postgres://postgres@127.0.0.1:55432/postgres pnpm test
 ```
+
+## Sitemap
+
+`apps/client/scripts/generate-sitemap.mjs` runs after every build. It writes
+`/sitemap.xml` from the routes in `App.tsx`, leaving out redirects, `/register`
+and the old account addresses, and adds the sitemap's address to `robots.txt`.
+It uses the address in `VITE_SITE_URL` (see Environment); a build without one
+gets no sitemap. Estate and article pages are not listed, because they are
+published in the CRM between builds.
 
 ## Deploying (Vercel)
 
