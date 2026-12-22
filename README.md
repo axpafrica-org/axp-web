@@ -155,6 +155,15 @@ docker run --rm -d -p 55432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
 HOMEREADY_TEST_PG_URL=postgres://postgres@127.0.0.1:55432/postgres pnpm test
 ```
 
+## Sitemap
+
+`apps/client/scripts/generate-sitemap.mjs` runs after every build. It writes
+`/sitemap.xml` from the routes in `App.tsx`, leaving out redirects, `/register`
+and the old account addresses, and adds the sitemap's address to `robots.txt`.
+It uses the address in `VITE_SITE_URL` (see Environment); a build without one
+gets no sitemap. Estate and article pages are not listed, because they are
+published in the CRM between builds.
+
 ## Deploying (Vercel)
 
 - Root Directory: `apps/client`, with "Include files outside the root directory" on.
