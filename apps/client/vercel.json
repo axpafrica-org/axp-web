@@ -1,6 +1,8 @@
 {
   "outputDirectory": "dist",
   "rewrites": [
+    { "source": "/sitemap-estates.xml", "destination": "https://webapi.axpcrm.cloud/api/sitemap/estates?site=www" },
+    { "source": "/sitemap-articles.xml", "destination": "https://webapi.axpcrm.cloud/api/sitemap/articles?site=www" },
     { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]

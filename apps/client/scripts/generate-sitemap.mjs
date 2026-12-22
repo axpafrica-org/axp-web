@@ -1,11 +1,14 @@
-// Writes dist/sitemap.xml after the build and points dist/robots.txt at it.
+// Writes the sitemaps after the build and points dist/robots.txt at them.
+//
+// dist/sitemap.xml is an index of three: sitemap-pages.xml, written here with
+// the site's fixed pages, and sitemap-estates.xml and sitemap-articles.xml,
+// which the API answers from what is published in the CRM right now
+// (apps/server/routes/sitemap.route.ts). If the API is down, the fixed pages
+// still work.
 //
 // The pages come from the routes in src/App.tsx. The address comes from the
 // structured data in dist/index.html, which site-url.ts filled in, so the two
 // always agree. A build that doesn't know its address gets no sitemap.
-//
-// Estate and article pages (/opportunities/:slug, /knowledge/:slug) are not
-// listed: they are published in the CRM between builds.
 import { readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import { parse } from "@babel/parser";
@@ -16,6 +19,7 @@ const traverse = _traverse.default ?? _traverse;
 
 const DEFAULT_INPUT = "src/App.tsx";
 const DIST = "dist";
+const SITEMAPS = ["/sitemap-pages.xml", "/sitemap-estates.xml", "/sitemap-articles.xml"];
 // Routes that render one of these only send the visitor somewhere else.
 const REDIRECT_ELEMENTS = new Set(["Navigate", "PortalRedirect"]);
 const EXCLUDED_PREFIXES = ["/api", "/assets", "/publish", "/.well-known", "/auth", "/dashboard", "/register"];
@@ -138,6 +142,17 @@ export function buildSitemap(siteUrl, routes) {
   ].join("\n");
 }
 
+export function buildSitemapIndex(siteUrl) {
+  const entries = SITEMAPS.map((path) => `  <sitemap><loc>${new URL(path, siteUrl).href}</loc></sitemap>`);
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...entries,
+    "</sitemapindex>",
+    ""
+  ].join("\n");
+}
+
 export function addSitemapToRobots(robots, siteUrl) {
   const line = `Sitemap: ${new URL("/sitemap.xml", siteUrl).href}`;
   return robots.includes(line) ? robots : `${robots.trimEnd()}\n\n${line}\n`;
@@ -152,7 +167,8 @@ function run() {
   }
 
   const routes = collectSitemapRoutesFromSource(readFileSync(resolve(process.cwd(), DEFAULT_INPUT), "utf-8"));
-  writeFileSync(resolve(dist, "sitemap.xml"), buildSitemap(siteUrl, routes));
+  writeFileSync(resolve(dist, "sitemap-pages.xml"), buildSitemap(siteUrl, routes));
+  writeFileSync(resolve(dist, "sitemap.xml"), buildSitemapIndex(siteUrl));
 
   const robotsPath = resolve(dist, "robots.txt");
   writeFileSync(robotsPath, addSitemapToRobots(readFileSync(robotsPath, "utf-8"), siteUrl));
