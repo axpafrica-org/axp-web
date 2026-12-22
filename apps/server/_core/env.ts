@@ -27,6 +27,11 @@ export const env = {
   // Website activity database, as an INSERT-only role. See
   // services/analytics-db.ts.
   ANALYTICS_DB_URL: readEnv(process.env.ANALYTICS_DB_URL) ?? "",
+  // Website listings, published from the AXP CRM's Properties module: the
+  // axp_listings database as the read-only `listings_website` role, which can
+  // read the `published_properties` view and nothing else. See
+  // services/listings-db.ts. Empty falls back to the old CRM read.
+  LISTINGS_DB_URL: readEnv(process.env.LISTINGS_DB_URL) ?? "",
   // The website's own pending-sign-up / rate-limit tables (schema
   // `website_otp` in the same database, role `leads_website_otp`). Never public.leads.
   HOMEREADY_STORE_DB_URL: readEnv(process.env.HOMEREADY_STORE_DB_URL) ?? "",

@@ -1,12 +1,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter, Navigate, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import { InterestForm } from "@/pages/opportunity-detail/sections/InterestForm";
 import { Routing } from "@/pages/contact/sections/Routing";
 import { RegisterShowcase } from "@/pages/register/sections/RegisterShowcase";
 import { readRegisterContext } from "@/pages/register/register-context";
 import { registerHref } from "@/lib/register-link";
+import { PortalRedirect } from "@/components/shared/PortalRedirect";
 
 vi.mock("@/lib/track", () => ({
   trackClick: vi.fn(),
@@ -36,7 +37,7 @@ describe("readRegisterContext", () => {
 });
 
 describe("Header", () => {
-  it("links Register interest to /register instead of Sign in", () => {
+  it("links Register interest to /register and Sign in to the customer portal", () => {
     render(
       <MemoryRouter>
         <Header />
@@ -45,39 +46,37 @@ describe("Header", () => {
     const links = screen.getAllByRole("link", { name: /Register interest/i });
     expect(links.length).toBeGreaterThan(0);
     expect(links[0].getAttribute("href")).toBe("/register?from=header");
-    expect(screen.queryByRole("link", { name: /^Sign in$/i })).toBeNull();
+    const signIn = screen.getAllByRole("link", { name: /^Sign in$/i })
+    expect(signIn[0].getAttribute("href")).toBe("https://app.axpafrica.com/sign-in");
     expect(screen.queryByRole("link", { name: /^Dashboard$/i })).toBeNull();
   });
 });
 
-describe("auth and dashboard redirects", () => {
-  // Mirrors App.tsx: /auth and /dashboard replace-navigate to /register.
-  function AuthDashboardRoutes() {
+describe("old account addresses go to the customer portal", () => {
+  // Mirrors App.tsx: /auth, /sign-in, /login, /sign-up and /dashboard hand over to the portal.
+  function AccountRoutes() {
     return (
       <Routes>
-        <Route path="/register" element={<div>register-page</div>} />
-        <Route path="/auth" element={<Navigate to="/register" replace />} />
-        <Route path="/dashboard" element={<Navigate to="/register" replace />} />
+        <Route path="/auth" element={<PortalRedirect to="/sign-in" />} />
+        <Route path="/sign-up" element={<PortalRedirect to="/sign-up" />} />
+        <Route path="/dashboard" element={<PortalRedirect to="/" />} />
       </Routes>
     );
   }
 
-  it("replaces /auth with /register", () => {
+  it.each([
+    ["/auth", "https://app.axpafrica.com/sign-in"],
+    ["/sign-up", "https://app.axpafrica.com/sign-up"],
+    ["/dashboard", "https://app.axpafrica.com/"]
+  ])("%s links to %s", (path, href) => {
+    // jsdom can't leave the page; the link is what a blocked redirect falls back to.
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     render(
-      <MemoryRouter initialEntries={["/auth"]}>
-        <AuthDashboardRoutes />
+      <MemoryRouter initialEntries={[path]}>
+        <AccountRoutes />
       </MemoryRouter>
     );
-    expect(screen.getByText("register-page")).toBeTruthy();
-  });
-
-  it("replaces /dashboard with /register", () => {
-    render(
-      <MemoryRouter initialEntries={["/dashboard"]}>
-        <AuthDashboardRoutes />
-      </MemoryRouter>
-    );
-    expect(screen.getByText("register-page")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /open it here/i }).getAttribute("href")).toBe(href);
   });
 });
 

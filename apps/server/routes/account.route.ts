@@ -4,23 +4,21 @@ import { apiFailure, apiSuccess } from "@repo/shared/http";
 import {
   CrmRequestError,
   CrmUnconfiguredError,
-  authErrorCode,
   getAccountUser,
   isCrmConfigured,
   refreshAccountSession,
-  registerCustomer,
   resendConfirmation,
-  signInAccount,
-  signOutAccount,
-  signUpAccount
+  signOutAccount
 } from "../services/axp-crm";
-import { trackEvent } from "../services/analytics-db";
 
 /**
- * Website accounts, backed by the AXP CRM's Supabase Auth.
+ * Website accounts, backed by the AXP CRM's Supabase Auth. Retired: customers
+ * now sign in to the customer portal (app.axpafrica.com, portal plan decision 4),
+ * so sign-up and sign-in answer 410 ACCOUNTS_MOVED. Existing accounts and their
+ * data are left as they are until AXP decides what to keep.
  *
- * POST /api/account/sign-up               create an account + CRM contact
- * POST /api/account/sign-in               email + password -> session
+ * POST /api/account/sign-up               410, accounts moved to the portal
+ * POST /api/account/sign-in               410, accounts moved to the portal
  * POST /api/account/refresh               refresh token -> new session
  * GET  /api/account/me                    Bearer access token -> user
  * POST /api/account/sign-out              Bearer access token -> revoked
@@ -29,20 +27,6 @@ import { trackEvent } from "../services/analytics-db";
  * The browser holds the session tokens; the CRM key stays here.
  */
 export const accountRouter = new Hono();
-
-const SignUpSchema = z.object({
-  name: z.string().trim().min(1, "Please enter your name.").max(120),
-  email: z.string().trim().email("That does not look like an email address.").max(200),
-  password: z.string().min(8, "Use at least 8 characters for your password.").max(200),
-  phone: z.string().trim().max(40).optional(),
-  // From lib/track.ts's getSessionId(). Optional, same reasoning as leads.route.ts.
-  sessionId: z.string().trim().max(100).optional()
-});
-
-const SignInSchema = z.object({
-  email: z.string().trim().email("That does not look like an email address.").max(200),
-  password: z.string().min(1, "Please enter your password.").max(200)
-});
 
 const RefreshSchema = z.object({ refreshToken: z.string().min(1) });
 const ResendSchema = z.object({ email: z.string().trim().email().max(200) });
@@ -79,65 +63,25 @@ function unavailable(c: Context, error: unknown, what: string) {
   return c.json(apiFailure("ACCOUNTS_UNAVAILABLE", "Accounts are unavailable just now. Please try again shortly."), 503);
 }
 
+// The customer portal, where website accounts moved.
+const PORTAL_SIGN_IN = "https://app.axpafrica.com/sign-in";
+
+function moved(c: Context) {
+  return c.json(
+    apiFailure("ACCOUNTS_MOVED", `Website accounts have moved. Sign in to your HomeReady account at ${PORTAL_SIGN_IN}.`),
+    410
+  );
+}
+
+// Registered before the CRM check so they answer even with the CRM unconfigured.
+accountRouter.post("/sign-up", moved);
+accountRouter.post("/sign-in", moved);
+
 accountRouter.use("*", async (c, next) => {
   if (!isCrmConfigured()) {
     return unavailable(c, new CrmUnconfiguredError(), "request");
   }
   await next();
-});
-
-accountRouter.post("/sign-up", async (c) => {
-  const parsed = SignUpSchema.safeParse(await readJson(c));
-  if (!parsed.success) return invalid(c, parsed);
-  const { name, email, password, phone } = parsed.data;
-
-  let session;
-  try {
-    session = await signUpAccount({ email, password, fullName: name, redirectTo: confirmationRedirect(c) });
-  } catch (error) {
-    const code = authErrorCode(error);
-    if (code === "weak_password") {
-      return c.json(apiFailure("WEAK_PASSWORD", "Please choose a stronger password."), 400);
-    }
-    if (code === "user_already_exists") {
-      return c.json(apiFailure("ACCOUNT_EXISTS", "An account with that email already exists. Try signing in."), 409);
-    }
-    return unavailable(c, error, "sign-up");
-  }
-
-  // Every sign-up is also a contact an advisor can follow up. A CRM hiccup here
-  // must not make a successful sign-up look broken, so it is logged, not raised.
-  await registerCustomer({ email, fullName: name, phone }).catch((error) => {
-    console.error("[account] could not record the sign-up as a CRM contact:", error);
-  });
-
-  // Best-effort, same as the enquiry side: the account already exists and
-  // that response must go back to the visitor regardless of this side-note.
-  trackEvent({ eventType: "signup_completed", sessionId: parsed.data.sessionId || crypto.randomUUID() })
-    .catch(() => undefined);
-
-  return c.json(apiSuccess(session ? { status: "signed_in", session } : { status: "confirm_email" }));
-});
-
-accountRouter.post("/sign-in", async (c) => {
-  const parsed = SignInSchema.safeParse(await readJson(c));
-  if (!parsed.success) return invalid(c, parsed);
-
-  try {
-    return c.json(apiSuccess({ session: await signInAccount(parsed.data.email, parsed.data.password) }));
-  } catch (error) {
-    const code = authErrorCode(error);
-    if (code === "invalid_credentials" || code === "invalid_grant") {
-      return c.json(apiFailure("INVALID_CREDENTIALS", "That email and password don't match."), 401);
-    }
-    if (code === "email_not_confirmed") {
-      return c.json(
-        apiFailure("EMAIL_NOT_CONFIRMED", "Please confirm your email first. Check your inbox for the link."),
-        403
-      );
-    }
-    return unavailable(c, error, "sign-in");
-  }
 });
 
 accountRouter.post("/refresh", async (c) => {

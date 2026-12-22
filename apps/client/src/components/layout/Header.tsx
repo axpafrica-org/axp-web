@@ -5,10 +5,13 @@ import { ChevronDown, ChevronRight, Menu, X, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { navItems } from "@/data/nav";
 import { registerHref } from "@/lib/register-link";
+import { portalHref } from "@/lib/portal";
 import { trackClick } from "@/lib/track";
 import { BrandMark } from "./BrandMark";
 
 const registerTo = registerHref({ from: "header" });
+// Existing customers follow their HomeReady progress in the customer portal.
+const signInHref = portalHref("/sign-in");
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -88,6 +91,9 @@ export function Header() {
           >
             Register interest
           </NavLink>
+          <a href={signInHref} className="nav-link" onClick={() => trackClick("portal_sign_in_header")}>
+            Sign in
+          </a>
         </nav>
         <div className="header-actions">
           <Link
@@ -132,6 +138,9 @@ export function Header() {
           <NavLink to={registerTo} onClick={() => trackClick("register_interest_header")}>
             Register interest<ChevronRight size={18} />
           </NavLink>
+          <a href={signInHref} onClick={() => trackClick("portal_sign_in_header")}>
+            Sign in<ChevronRight size={18} />
+          </a>
           <Link to="/contact" className="button button--primary" onClick={() => trackClick("choose_why_header")}>Choose why you’re here <ArrowRight size={16} /></Link>
         </div>
       )}
