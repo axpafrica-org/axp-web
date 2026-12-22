@@ -12,10 +12,10 @@ export const env = {
   PORT: Number(cliPort ?? process.env.PORT ?? 9901),
   // AXP CRM (Supabase). Server-only: the browser never talks to it directly --
   // see services/axp-crm.ts. The key here is the ANON key, which on its own can
-  // do exactly three things: read published Knowledge Centre posts, file an
-  // enquiry, and register a website sign-up as a CRM contact. It cannot read a
-  // client case, a staff record or another customer. Empty values simply
-  // disable the integration rather than crashing the site.
+  // do exactly three things: read published listings, file an enquiry, and
+  // register a website sign-up as a CRM contact. It cannot read a client case, a
+  // staff record or another customer. Empty values simply disable the
+  // integration rather than crashing the site.
   AXP_CRM_URL: readEnv(process.env.AXP_CRM_URL) ?? "",
   AXP_CRM_ANON_KEY: readEnv(process.env.AXP_CRM_ANON_KEY) ?? "",
   // HomeReady sign-up (routes/homeready.route.ts). All server-only; any one of

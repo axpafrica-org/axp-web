@@ -9,9 +9,8 @@ import { env } from "../_core/env";
  * means the CRM's key never ships to a visitor's browser.
  *
  * WHAT THE KEY CAN DO. It is the CRM's ANON key, and on its own it can do
- * exactly three things, because the CRM's row-level security says so:
+ * only this, because the CRM's row-level security says so:
  *
- *   - read published Knowledge Centre posts   (public_knowledge)
  *   - read published property listings         (properties, published = true)
  *   - file an enquiry                          (mortgage_loans insert policy)
  *   - register a sign-up as a contact          (register_website_customer)
@@ -26,22 +25,6 @@ import { env } from "../_core/env";
  *
  * No new dependency: PostgREST is HTTP, and `fetch` is enough.
  */
-
-export type KnowledgePost = {
-  slug: string;
-  title: string;
-  excerpt: string | null;
-  body: string | null;
-  cover_image_url: string | null;
-  tags: string[];
-  published_at: string | null;
-  author_name: string | null;
-  // Set when the post is an event; null for an ordinary article.
-  event_starts_at: string | null;
-  event_location: string | null;
-  cta_url: string | null;
-  cta_label: string | null;
-};
 
 export type CrmProperty = {
   slug: string;
@@ -118,31 +101,12 @@ async function crmFetch(path: string, init: RequestInit = {}) {
   return response;
 }
 
-/** Published Knowledge Centre posts, newest first. */
-export async function listKnowledge(): Promise<KnowledgePost[]> {
-  const response = await crmFetch("/rest/v1/rpc/public_knowledge", {
-    method: "POST",
-    body: "{}"
-  });
-  const rows = (await response.json()) as KnowledgePost[];
-  return Array.isArray(rows) ? rows : [];
-}
-
-/** One published Knowledge Centre post, identified by its public slug. */
-export async function getKnowledgePost(slug: string): Promise<KnowledgePost | null> {
-  // The public_knowledge RPC is the single security boundary for articles. It
-  // already excludes drafts and unpublished rows, so keep detail reads behind
-  // the same function rather than widening anonymous table access.
-  const posts = await listKnowledge();
-  return posts.find((post) => post.slug === slug) ?? null;
-}
-
 /**
  * Published property listings, in the order the CRM's website admin set.
  *
- * A direct table read, not an RPC -- unlike Knowledge Centre posts, the CRM's
- * row-level security already restricts this table to published=true for
- * anyone without a staff session, so there is nothing an RPC would add here.
+ * A direct table read, not an RPC: the CRM's row-level security already
+ * restricts this table to published=true for anyone without a staff session,
+ * so there is nothing an RPC would add here.
  */
 export async function listProperties(): Promise<CrmProperty[]> {
   const response = await crmFetch(

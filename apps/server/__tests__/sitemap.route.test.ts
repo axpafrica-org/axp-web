@@ -1,4 +1,4 @@
-// /api/sitemap/* with the listings database and the CRM mocked: published
+// /api/sitemap/* with the listings database and the articles mocked: published
 // pages only, an address for each site, and a 503 when a source is down.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   isListingsDbConfigured: vi.fn(),
   listListings: vi.fn(),
-  isCrmConfigured: vi.fn(),
+  isKnowledgeConfigured: vi.fn(),
   listKnowledge: vi.fn(),
   listProperties: vi.fn()
 }));
@@ -19,9 +19,13 @@ vi.mock("../services/listings-db", async (importOriginal) => ({
 
 vi.mock("../services/axp-crm", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../services/axp-crm")>()),
-  isCrmConfigured: mocks.isCrmConfigured,
-  listKnowledge: mocks.listKnowledge,
   listProperties: mocks.listProperties
+}));
+
+vi.mock("../services/knowledge", () => ({
+  isKnowledgeConfigured: mocks.isKnowledgeConfigured,
+  listKnowledge: mocks.listKnowledge,
+  getKnowledgePost: vi.fn()
 }));
 
 import { ListingsDbError } from "../services/listings-db";
@@ -42,7 +46,7 @@ describe("GET /api/sitemap", () => {
   beforeEach(() => {
     Object.values(mocks).forEach((mock) => mock.mockReset());
     mocks.isListingsDbConfigured.mockReturnValue(true);
-    mocks.isCrmConfigured.mockReturnValue(true);
+    mocks.isKnowledgeConfigured.mockReturnValue(true);
   });
 
   it("lists published estates under the live address by default", async () => {
@@ -91,5 +95,20 @@ describe("GET /api/sitemap", () => {
       "https://www.axpafrica.com/knowledge/first-home",
       "https://www.axpafrica.com/knowledge/what&apos;s%20next%3F"
     ]);
+  });
+
+  it("still answers a valid sitemap while articles have no source", async () => {
+    mocks.isKnowledgeConfigured.mockReturnValue(false);
+    const res = await get("/articles");
+    expect(res.status).toBe(200);
+    expect(res.addresses).toEqual(["https://www.axpafrica.com/knowledge"]);
+  });
+
+  it("answers 503 when the articles cannot be read", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.listKnowledge.mockRejectedValue(new Error("a message that could quote values"));
+    expect((await get("/articles")).status).toBe(503);
+    expect(error).toHaveBeenCalledWith("[sitemap] could not list articles (unknown)");
+    error.mockRestore();
   });
 });
