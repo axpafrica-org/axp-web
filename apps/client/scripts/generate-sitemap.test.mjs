@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   addSitemapToRobots,
   buildSitemap,
+  buildSitemapIndex,
   collectSitemapRoutesFromSource,
   siteUrlFromHtml,
 } from "./generate-sitemap.mjs";
@@ -40,6 +41,11 @@ assert.equal(siteUrlFromHtml(html({ name: "No address" })), null);
 const sitemap = buildSitemap("https://www.example.com", ["/", "/about"]);
 assert.ok(sitemap.includes("<loc>https://www.example.com/</loc>"));
 assert.ok(sitemap.includes("<loc>https://www.example.com/about</loc>"));
+
+const index = buildSitemapIndex("https://www.example.com");
+for (const name of ["pages", "estates", "articles"]) {
+  assert.ok(index.includes(`<sitemap><loc>https://www.example.com/sitemap-${name}.xml</loc></sitemap>`));
+}
 
 const robots = addSitemapToRobots("User-agent: *\nAllow: /\n", "https://www.example.com");
 assert.equal(robots, "User-agent: *\nAllow: /\n\nSitemap: https://www.example.com/sitemap.xml\n");
