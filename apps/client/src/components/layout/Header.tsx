@@ -84,24 +84,13 @@ export function Header() {
           >
             Contact
           </NavLink>
-          <NavLink
-            to={registerTo}
-            className={({ isActive }: NavLinkRenderProps) => (isActive ? "nav-link nav-link--account active" : "nav-link nav-link--account")}
-            onClick={() => trackClick("register_interest_header")}
-          >
-            Register interest
-          </NavLink>
-          <a href={signInHref} className="nav-link" onClick={() => trackClick("portal_sign_in_header")}>
-            Sign in
-          </a>
         </nav>
         <div className="header-actions">
-          <Link
-            to={registerHref({ from: "header_advisor" })}
-            className="button button--small button--primary"
-            onClick={() => trackClick("speak_to_advisor_header")}
-          >
-            Speak to an advisor <ArrowRight size={15} />
+          <a href={signInHref} className="nav-link header-sign-in" onClick={() => trackClick("portal_sign_in_header")}>
+            Sign in
+          </a>
+          <Link to={registerTo} className="button button--small button--primary" onClick={() => trackClick("register_interest_header")}>
+            Register interest <ArrowRight size={15} />
           </Link>
           <button className="mobile-menu-button" onClick={() => setOpen((value) => !value)} aria-label="Toggle navigation" aria-expanded={open}>
             {open ? <X /> : <Menu />}
@@ -135,13 +124,11 @@ export function Header() {
             )
           )}
           <NavLink to="/contact" onClick={() => trackClick("nav_click", "/contact")}>Contact<ChevronRight size={18} /></NavLink>
-          <NavLink to={registerTo} onClick={() => trackClick("register_interest_header")}>
-            Register interest<ChevronRight size={18} />
-          </NavLink>
           <a href={signInHref} onClick={() => trackClick("portal_sign_in_header")}>
             Sign in<ChevronRight size={18} />
           </a>
-          <Link to="/contact" className="button button--primary" onClick={() => trackClick("choose_why_header")}>Choose why you’re here <ArrowRight size={16} /></Link>
+          {/* Phones only: wider screens keep this button in the bar above. */}
+          <Link to={registerTo} className="button button--primary" onClick={() => trackClick("register_interest_header")}>Register interest <ArrowRight size={16} /></Link>
         </div>
       )}
     </header>

@@ -22,7 +22,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 23px;
+  gap: 20px;
   flex: 1;
 }
 
@@ -34,7 +34,7 @@
   border: 0;
   background: transparent;
   padding: 28px 0 25px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #4f5564;
   cursor: pointer;
@@ -102,30 +102,10 @@
   color: var(--axp-navy);
 }
 
-.nav-link--account {
-  border: 1px solid rgba(26,35,61,.16);
-  border-radius: 999px;
-  padding: 8px 14px;
-}
-
-.nav-link--account::after {
-  content: none;
-}
-
-.nav-link--account:hover, .nav-link--account.active {
-  border-color: var(--axp-navy);
-}
-
-.mobile-nav-account {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 18px;
 }
 
 .mobile-menu-button {
@@ -158,6 +138,7 @@
 }
 
 .mobile-nav .button {
+  display: none;
   margin-top: 24px;
   width: 100%;
 }
@@ -195,27 +176,25 @@
   color: var(--axp-navy);
 }
 
-@media (max-width: 1120px) {
+/* The full menu needs about 1170px at this size. Below 1200px it folds into the
+   menu button instead of squeezing. */
+@media (max-width: 1279px) {
   .desktop-nav {
-    gap: 13px;
+    gap: 16px;
   }
 
   .nav-link {
-    font-size: 10px;
-  }
-
-  .header-actions .button {
-    display: none;
+    font-size: 11px;
   }
 }
 
-@media (max-width: 900px) {
-  .desktop-nav {
+@media (max-width: 1199px) {
+  .desktop-nav, .header-sign-in {
     display: none;
   }
 
-  .header-actions .button {
-    display: inline-flex;
+  .header-actions {
+    gap: 10px;
   }
 
   .mobile-menu-button {
@@ -240,5 +219,9 @@
 
   .header-actions .button {
     display: none;
+  }
+
+  .mobile-nav .button {
+    display: inline-flex;
   }
 }
