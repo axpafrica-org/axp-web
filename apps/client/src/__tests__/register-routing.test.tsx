@@ -142,7 +142,7 @@ describe("contact Routing", () => {
       </MemoryRouter>
     );
     expect(screen.queryByRole("link", { name: /Register interest/i })).toBeNull();
-    expect(screen.getByRole("link", { name: /info@axplimited.com/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /info@axpafrica.com/i })).toBeTruthy();
   });
 });
 

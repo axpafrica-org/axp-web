@@ -94,7 +94,7 @@ export function Routing() {
                     Register interest <ArrowRight size={16} />
                   </Link>
                   <p className="route-form-note">
-                    Prefer another way? <a href="mailto:info@axplimited.com"><Mail size={13} /> email us</a> or{" "}
+                    Prefer another way? <a href="mailto:info@axpafrica.com"><Mail size={13} /> email us</a> or{" "}
                     <a href="https://wa.me/+2349026211153" target="_blank" rel="noreferrer"><FaWhatsapp size={13} /> message us on WhatsApp</a>.
                   </p>
                 </div>
@@ -102,7 +102,7 @@ export function Routing() {
                 <div className="route-form-preview">
                   <p className="route-form-note">{partnerCopy[selected] ?? partnerCopy.Others}</p>
                   <p className="route-form-note">
-                    <a href="mailto:info@axplimited.com"><Mail size={13} /> info@axplimited.com</a>
+                    <a href="mailto:info@axpafrica.com"><Mail size={13} /> info@axpafrica.com</a>
                     {" · "}
                     <a href="https://wa.me/+2349026211153" target="_blank" rel="noreferrer"><FaWhatsapp size={13} /> WhatsApp</a>
                   </p>

@@ -34,7 +34,7 @@ export function Footer() {
           <div><h3>Company</h3><Link to="/contact" onClick={() => trackClick("footer_click", "/contact")}>Contact</Link></div>
           <div className="footer-contact-row">
             <a href="https://wa.me/+2349026211153" target="_blank" rel="noreferrer" onClick={() => trackClick("footer_click", "whatsapp")}><FaWhatsapp /><span>WhatsApp</span></a>
-            <a href="mailto:info@axplimited.com" onClick={() => trackClick("footer_click", "email")}><Mail size={15} /><span>Email</span></a>
+            <a href="mailto:info@axpafrica.com" onClick={() => trackClick("footer_click", "email")}><Mail size={15} /><span>Email</span></a>
           </div>
         </div>
       </div>
