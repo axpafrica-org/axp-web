@@ -38,7 +38,7 @@ export const COMPANY = {
   siteUrl: "https://www.axpafrica.com",
   siteLabel: "axpafrica.com",
   contactUrl: "https://www.axpafrica.com/contact",
-  helpEmail: "info@axplimited.com",
+  helpEmail: "info@axpafrica.com",
   whatsappUrl: "https://wa.me/2349026211153",
   whatsappLabel: "+234 902 621 1153",
   // Served by the website itself (apps/client/public/images).
