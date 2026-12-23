@@ -11,7 +11,7 @@ export function OfficeInfo() {
           <div>
             <Mail />
             <h3>General enquiries</h3>
-            <p>Reach us at <a href="mailto:info@axplimited.com">info@axplimited.com</a> or via <a href="https://wa.me/+2349026211153" target="_blank" rel="noreferrer">WhatsApp</a>.</p>
+            <p>Reach us at <a href="mailto:info@axpafrica.com">info@axpafrica.com</a> or via <a href="https://wa.me/+2349026211153" target="_blank" rel="noreferrer">WhatsApp</a>.</p>
           </div>
           <div>
             <Globe2 />

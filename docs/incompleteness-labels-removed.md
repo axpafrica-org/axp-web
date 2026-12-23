@@ -53,7 +53,7 @@ labels/badges/notes explaining *why* were removed.
 | File | What was removed |
 |---|---|
 | `Routing.tsx` + `.css` | "This private concept website does not send enquiries…" paragraph; "Prototype state · no personal information is collected…" small note. Email/textarea/Continue button remain `disabled`. |
-| `OfficeInfo.tsx` | "Official contact details have not yet been supplied for this private website version." → replaced with real contact info: `info@axplimited.com` / WhatsApp `+234 902 621 1153` |
+| `OfficeInfo.tsx` | "Official contact details have not yet been supplied for this private website version." → replaced with real contact info: `info@axpafrica.com` / WhatsApp `+234 902 621 1153` |
 
 ## HomeReady (`pages/homeready/sections/`)
 
