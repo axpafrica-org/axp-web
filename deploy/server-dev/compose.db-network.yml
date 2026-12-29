@@ -1,0 +1,12 @@
+# Override for the server whose databases run in the axp-backoffice-postgres
+# container: adds its Docker network to the API. Selected from .env with
+#   COMPOSE_FILE=compose.yml:compose.db-network.yml
+# A server with a managed database leaves COMPOSE_FILE out.
+services:
+  api:
+    networks: [db]
+
+networks:
+  db:
+    external: true
+    name: axp-backoffice-postgres_net

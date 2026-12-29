@@ -24,7 +24,7 @@ read -r action sha extra <<<"$cmd" || true
 # compares them with the commit's copies and stops before deploying if they
 # differ: these root-owned copies are only ever updated by hand.
 if [[ "${action:-}" == check && -z "${sha:-}" ]]; then
-  cd "$APP_DIR" && sha256sum compose.yml deploy.sh
+  cd "$APP_DIR" && sha256sum compose.yml compose.db-network.yml deploy.sh
   exit 0
 fi
 if [[ "${action:-}" != deploy || ! "${sha:-}" =~ ^[0-9a-f]{40}$ || -n "${extra:-}" ]]; then
@@ -37,6 +37,15 @@ exec 9>"$STATE/deploy.lock"
 flock -n 9 || { echo "another deploy is running" >&2; exit 1; }
 
 log() { echo "[$(date -u +%FT%TZ)] $*"; }
+
+# Databases in the axp-backoffice-postgres container are reachable only through
+# the override. /api/health does not touch them, so a deploy without it would
+# look healthy and break every database call: refuse before changing anything.
+if grep -Eq '^[A-Z_]*_DB_URL=.*@axp-backoffice-postgres[:/]' .env \
+  && ! grep -Eq '^COMPOSE_FILE=.*compose[.]db-network[.]yml' .env; then
+  log "REFUSED: .env uses axp-backoffice-postgres but has no COMPOSE_FILE=compose.yml:compose.db-network.yml"
+  exit 1
+fi
 
 # Registry login in a throwaway Docker config, so no credential stays on disk.
 export DOCKER_CONFIG; DOCKER_CONFIG=$(mktemp -d)

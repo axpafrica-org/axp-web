@@ -2,18 +2,17 @@ import pg from "pg";
 import { env } from "../_core/env";
 
 /**
- * Postgres pools for the leads database, one per connection string.
+ * Postgres pools for the website's databases, one per connection string.
  *
- * Serverless-sized: each Vercel Function instance keeps at most one
- * connection per pool, and idle ones close quickly. Point the URLs at
- * Supabase's SESSION pooler (port 5432) -- the transaction pooler (6543) does
- * not keep the session state node-postgres expects.
+ * Small on purpose: each process keeps at most one connection per pool, and
+ * idle ones close quickly. Use direct connections (port 25060 on DigitalOcean
+ * Managed PostgreSQL) rather than a transaction-mode pooler.
  *
  * TLS is set here, not from the URL: node-postgres reads `sslmode=require` as
- * "verify the certificate", which fails against Supabase's own CA unless that
- * CA is supplied. With SUPABASE_DB_CA_CERT set the certificate is verified;
- * without it the connection is encrypted but the server is not authenticated.
- * Local hosts (tests, development) connect without TLS.
+ * "verify the certificate", which fails against a managed database's own CA
+ * unless that CA is supplied. With DATABASE_CA_CERT set the certificate is
+ * verified; without it the connection is encrypted but the server is not
+ * authenticated. Local hosts (tests, development) connect without TLS.
  */
 
 const pools = new Map<string, pg.Pool>();
@@ -22,7 +21,7 @@ function isLocalHost(host: string) {
   return host === "localhost" || host === "127.0.0.1" || host === "::1" || host === "[::1]" || host === "";
 }
 
-export function poolConfig(connectionString: string, caCert = env.SUPABASE_DB_CA_CERT): pg.PoolConfig {
+export function poolConfig(connectionString: string, caCert = env.DATABASE_CA_CERT): pg.PoolConfig {
   const url = new URL(connectionString);
   // An explicit sslmode=disable turns TLS off: for a database on a private
   // network the traffic never leaves, e.g. the API container on the AXP server

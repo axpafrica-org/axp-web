@@ -9,9 +9,9 @@ import app from "../../_core/create-app";
 const ORIGIN = "https://client.example.com";
 
 describe("cors", () => {
-  it("answers a preflight for POST /api/leads from any origin", async () => {
+  it("answers a preflight for POST /api/track from any origin", async () => {
     const res = await app.fetch(
-      new Request("http://localhost/api/leads", {
+      new Request("http://localhost/api/track", {
         method: "OPTIONS",
         headers: {
           origin: ORIGIN,

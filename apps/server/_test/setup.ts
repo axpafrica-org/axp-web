@@ -1,6 +1,7 @@
-// Vitest global setup for the server test suite. The AXP CRM is left
-// unconfigured so no test can reach the real CRM; routes answer with their
-// documented "unconfigured" fallbacks instead.
+// Vitest global setup for the server test suite. The listings database and the
+// database CA are left unset, so a developer's shell cannot change what the
+// tests see.
 
-process.env.AXP_CRM_URL = "";
-process.env.AXP_CRM_ANON_KEY = "";
+process.env.LISTINGS_DB_URL = "";
+process.env.DATABASE_CA_CERT = "";
+process.env.SUPABASE_DB_CA_CERT = "";

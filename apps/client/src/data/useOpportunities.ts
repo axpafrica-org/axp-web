@@ -12,8 +12,8 @@ import { toOpportunity, type Opportunity } from "./opportunities";
  * yet" and "temporarily unavailable" are both shown honestly instead.
  *
  * Goes through `apiFetch`, and therefore through the site's own server, which
- * holds the CRM credentials -- frontend code never talks to the CRM directly
- * (AGENTS.md).
+ * holds the database credentials -- frontend code never talks to a database
+ * directly (AGENTS.md).
  */
 
 type CrmProperty = Parameters<typeof toOpportunity>[0];
@@ -34,7 +34,7 @@ export function useOpportunities() {
           return;
         }
         const payload = (await response.json()) as
-          | { ok: true; data: { properties: CrmProperty[]; source: "listings" | "crm" | "unconfigured" } }
+          | { ok: true; data: { properties: CrmProperty[]; source: "listings" } }
           | { ok: false };
         if (cancelled || !payload.ok) {
           setStatus("unavailable");
@@ -76,7 +76,7 @@ export function useOpportunity(slug: string | undefined) {
           return;
         }
         const payload = (await response.json()) as
-          | { ok: true; data: { property: CrmProperty | null; source: "listings" | "crm" | "unconfigured" } }
+          | { ok: true; data: { property: CrmProperty | null; source: "listings" } }
           | { ok: false };
         if (cancelled || !payload.ok || !payload.data.property) {
           setStatus("empty");
