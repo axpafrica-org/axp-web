@@ -49,7 +49,10 @@ database through `services/listings-db.ts` (`LISTINGS_DB_URL`).
   `resend.ts` — the only email sender)
 - Shared rules: `packages/shared/src/homeready.ts` (form validation, privacy
   notice version, lead source map), used by both apps
-- Tests: `apps/server/_test/infra/` (health, CORS) and `apps/server/__tests__/`
+- Deploys: `deploy/server/` and `deploy/server-dev/` (root-owned copies on the
+  server: a change needs installing there by hand), `deploy/build.sh` (build box,
+  see `deploy/BUILD.md`)
+- Tests: `apps/server/_test/infra/` (health, CORS, `deploy.sh`) and `apps/server/__tests__/`
 
 ## Hard Boundaries
 
