@@ -17,12 +17,25 @@ const generate = _generate.default ?? _generate;
 
 const ROOT_RE = /<div\s+id=["']root["'][^>]*>([\s\S]*?)<\/div>/;
 const RESERVED_GLOBALS = new Set(["undefined", "globalThis", "global", "window", "self"]);
+// Must match the --mode in this package's "build" script.
+const BUILD_MODE = "development";
 const SKIPPED = Symbol("prerender skipped");
 const SRC_EXT_RE = /\.[cm]?[jt]sx?$/;
 
+// The host answers every client route with index.html, so /contact also gets the
+// baked home page. Empty #root there, before first paint: main.tsx then does a
+// clean client render instead of hydrating the wrong page's markup.
+const CLEAR_ON_OTHER_ROUTES =
+  '<script>if(location.pathname!=="/")document.getElementById("root").replaceChildren()</script>';
+
+// The build still succeeds without the baked page, so make the skip hard to miss.
 function warnAndSkip(msg, err) {
-  console.warn(`[prerender] skipped: ${msg}`);
   if (err) console.warn(err?.stack || String(err));
+  const line = "=".repeat(72);
+  console.warn(
+    `\n${line}\nWARNING [prerender] skipped: ${msg}\n` +
+      `dist/index.html has an EMPTY #root: crawlers will not see the home page.\n${line}\n`
+  );
   return SKIPPED;
 }
 
@@ -282,14 +295,27 @@ async function run() {
 
   let window = null;
   try {
-    const { build } = await import("vite");
+    const { build, loadConfigFromFile } = await import("vite");
     const { default: reactPlugin } = await import("@vitejs/plugin-react");
     const { componentTagger } = await import("lovable-tagger");
+    // Same aliases, constants and env files as the client build, read from its
+    // config so the two can't drift apart. The plugins stay separate: the
+    // client's set is for the browser bundle and the dev server.
+    const { config } = await loadConfigFromFile(
+      { command: "build", mode: BUILD_MODE },
+      resolve(cwd, "vite.config.ts"),
+      cwd
+    );
     await build({
       configFile: false,
+      mode: BUILD_MODE,
+      envDir: config.envDir,
       logLevel: "error",
-      plugins: [createPrerenderSafeRenderPlugin(cwd), componentTagger(), reactPlugin()],
-      resolve: { alias: { "@": resolve(cwd, "src") } },
+      // componentTagger first: it writes line:column into the markup, which only
+      // matches the client's when it reads the source before it is rewritten.
+      plugins: [componentTagger(), createPrerenderSafeRenderPlugin(cwd), reactPlugin()],
+      resolve: { alias: config.resolve?.alias },
+      define: config.define,
       build: {
         ssr: true,
         rollupOptions: {
@@ -324,7 +350,7 @@ async function run() {
     // $-sequences in the SSR html hit GetSubstitution ($1 = ROOT_RE's only
     // capture group = empty shell content), silently deleting "$1".."$9"
     // from page text (e.g. "NT$1,200" baked as "NT,200").
-    const rendered = template.replace(ROOT_RE, () => `<div id="root">${html}</div>`);
+    const rendered = template.replace(ROOT_RE, () => `<div id="root">${html}</div>${CLEAR_ON_OTHER_ROUTES}`);
     writeFileSync(htmlPath, rendered);
     console.log("[prerender] home page baked into dist/index.html");
   } catch (e) {
