@@ -207,12 +207,16 @@ server instead of in Vercel.
   the API (or by hand): tests (with a Postgres service for the leads SQL), build
   and push `ghcr.io/axpafrica-org/axp-web-api:<sha>`, then SSH to the server as
   `web-deploy`, whose key can only run `deploy/server/deploy.sh deploy <sha>`. That
-  pulls, restarts, waits for `/api/health` to report the commit and rolls back to
-  the previous one if it does not.
+  pulls (unless the server already has the image), restarts, waits for
+  `/api/health` to report the commit and rolls back to the previous one if it
+  does not.
 - **Server.** `/opt/axp-web-api/` holds `compose.yml` and `deploy.sh` (copies of
   `deploy/server/`; `deploy.sh` is owned by root, so update it by hand),
   `compose.db-network.yml` and `.env` (see `deploy/server/env.example`). Caddy reaches
   the container over `axp-edge`.
+- **Images.** `IMAGE_REGISTRY` in `.env` says where the image comes from; unset,
+  `ghcr.io/axpafrica-org`. Building on our own build box and the private registry
+  are described in [deploy/BUILD.md](deploy/BUILD.md).
 - **Database network.** `compose.yml` joins `axp-edge` only. On the server whose
   databases run in the `axp-backoffice-postgres` container, `.env` sets
   `COMPOSE_FILE=compose.yml:compose.db-network.yml`, which also joins
@@ -247,6 +251,7 @@ The `dev` branch runs at **https://dev.axpafrica.com**, frontend and API on one 
 - `deploy/site/nginx.conf` mirrors `apps/client/vercel.json` (files first, then `index.html`). Mirror any new Vercel-specific behaviour there.
 - `/version.txt` on the site holds the commit it was built from; `deploy.sh` and the workflow wait for it and for `/api/health`.
 - As in production, `compose.yml`, `compose.db-network.yml` (selected by `COMPOSE_FILE` in `.env`) and the root-owned `deploy.sh` in `/opt/axp-web-dev` are copies of [deploy/server-dev](deploy/server-dev) installed by hand. The workflow checks them before deploying; install new copies first when they change.
+- As in production, `IMAGE_REGISTRY` in `.env` says where the images come from ([deploy/BUILD.md](deploy/BUILD.md)).
 - GitHub environment `development`: secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`; variables `DEPLOY_HOST`, `DEPLOY_USER=web-deploy-dev`, `SITE_URL=https://dev.axpafrica.com`.
 
 ## Checks

@@ -1,5 +1,6 @@
 # The website API on the AXP server (webapi.axpcrm.cloud). Installed at
 # /opt/axp-web-api. deploy.sh sets IMAGE_TAG to the commit being deployed.
+# IMAGE_REGISTRY in .env says where the image comes from (default ghcr.io).
 # Caddy reaches this container over axp-edge.
 # compose.yml joins axp-edge only. On the server whose databases run in the
 # axp-backoffice-postgres container, .env adds compose.db-network.yml with
@@ -8,7 +9,7 @@ name: axp-web-api
 
 services:
   api:
-    image: ghcr.io/axpafrica-org/axp-web-api:${IMAGE_TAG:?set IMAGE_TAG}
+    image: ${IMAGE_REGISTRY:-ghcr.io/axpafrica-org}/axp-web-api:${IMAGE_TAG:?set IMAGE_TAG}
     container_name: axp-web-api
     restart: unless-stopped
     env_file: .env
