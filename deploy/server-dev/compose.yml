@@ -2,8 +2,10 @@
 # frontend, both from the dev branch. Installed at /opt/axp-web-dev.
 # deploy.sh sets IMAGE_TAG to the commit being deployed. Caddy sends
 # dev.axpafrica.com/api/* to the API and everything else to the site, over
-# axp-edge. The API's leads database is axp_leads_dev in the
-# axp-backoffice-postgres container.
+# axp-edge. The API's leads database is axp_leads_dev.
+# compose.yml joins axp-edge only. On the server whose databases run in the
+# axp-backoffice-postgres container, .env adds compose.db-network.yml with
+# COMPOSE_FILE=compose.yml:compose.db-network.yml.
 name: axp-web-dev
 
 services:
@@ -16,7 +18,7 @@ services:
       GIT_SHA: ${IMAGE_TAG}   # reported by /api/health; deploy.sh waits for it
     ports:
       - "127.0.0.1:3003:8080"  # localhost only; the public route is Caddy -> axp-edge
-    networks: [db, edge]
+    networks: [edge]
     mem_limit: 192m
     cpus: 0.25
     read_only: true
@@ -54,9 +56,6 @@ services:
       options: { max-size: "10m", max-file: "3" }
 
 networks:
-  db:
-    external: true
-    name: axp-backoffice-postgres_net
   edge:
     external: true
     name: axp-edge

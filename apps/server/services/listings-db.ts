@@ -1,6 +1,5 @@
 import type pg from "pg";
 import { env } from "../_core/env";
-import type { CrmProperty } from "./axp-crm";
 import { getPool, pgErrorCode } from "./pg";
 
 /**
@@ -15,6 +14,24 @@ import { getPool, pgErrorCode } from "./pg";
  * The view's first fourteen columns are the shape /api/properties has always
  * returned, so the client needs no change to read them.
  */
+
+/** One published listing, in the shape /api/properties returns. */
+export type Listing = {
+  slug: string;
+  title: string;
+  summary: string | null;
+  description: string | null;
+  location: string | null;
+  city: string | null;
+  state: string | null;
+  price: number | null;
+  currency: string;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  property_type: string | null;
+  images: unknown;
+  features: unknown;
+};
 
 export const LISTING_COLUMNS =
   "slug, title, summary, description, location, city, state, price, currency, bedrooms, bathrooms, property_type, images, features";
@@ -55,7 +72,7 @@ const asNumber = (value: unknown): number | null => {
 const asText = (value: unknown): string | null => (typeof value === "string" ? value : null);
 
 /** One view row in the shape the client already reads. */
-export function toProperty(row: Record<string, unknown>): CrmProperty {
+export function toProperty(row: Record<string, unknown>): Listing {
   return {
     slug: String(row.slug),
     title: String(row.title),
@@ -75,7 +92,7 @@ export function toProperty(row: Record<string, unknown>): CrmProperty {
 }
 
 /** Every published listing, newest first. */
-export async function listListings(db: Queryable = getPool(env.LISTINGS_DB_URL)): Promise<CrmProperty[]> {
+export async function listListings(db: Queryable = getPool(env.LISTINGS_DB_URL)): Promise<Listing[]> {
   try {
     const { rows } = await db.query(LIST_LISTINGS_SQL);
     return rows.map(toProperty);
@@ -91,7 +108,7 @@ export async function listListings(db: Queryable = getPool(env.LISTINGS_DB_URL))
 export async function getListing(
   slug: string,
   db: Queryable = getPool(env.LISTINGS_DB_URL)
-): Promise<CrmProperty | null> {
+): Promise<Listing | null> {
   if (slug.length > 200 || !SLUG_PATTERN.test(slug)) return null;
   try {
     const { rows } = await db.query(GET_LISTING_SQL, [slug]);

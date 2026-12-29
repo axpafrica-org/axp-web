@@ -7,19 +7,13 @@ const mocks = vi.hoisted(() => ({
   isListingsDbConfigured: vi.fn(),
   listListings: vi.fn(),
   isKnowledgeConfigured: vi.fn(),
-  listKnowledge: vi.fn(),
-  listProperties: vi.fn()
+  listKnowledge: vi.fn()
 }));
 
 vi.mock("../services/listings-db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../services/listings-db")>()),
   isListingsDbConfigured: mocks.isListingsDbConfigured,
   listListings: mocks.listListings
-}));
-
-vi.mock("../services/axp-crm", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../services/axp-crm")>()),
-  listProperties: mocks.listProperties
 }));
 
 vi.mock("../services/knowledge", () => ({
@@ -72,10 +66,10 @@ describe("GET /api/sitemap", () => {
     expect((await get("/estates")).addresses).toEqual(["https://www.axpafrica.com/home-ownership-opportunities"]);
   });
 
-  it("never falls back to the older CRM listings", async () => {
+  it("lists no estates without the listings database", async () => {
     mocks.isListingsDbConfigured.mockReturnValue(false);
     expect((await get("/estates")).addresses).toEqual(["https://www.axpafrica.com/home-ownership-opportunities"]);
-    expect(mocks.listProperties).not.toHaveBeenCalled();
+    expect(mocks.listListings).not.toHaveBeenCalled();
   });
 
   it("answers 503 when the listings database cannot be read", async () => {

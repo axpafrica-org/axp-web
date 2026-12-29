@@ -1,7 +1,9 @@
 # The website API on the AXP server (webapi.axpcrm.cloud). Installed at
 # /opt/axp-web-api. deploy.sh sets IMAGE_TAG to the commit being deployed.
-# The leads database is the axp-backoffice-postgres container, reached over its
-# Docker network; Caddy reaches this container over axp-edge.
+# Caddy reaches this container over axp-edge.
+# compose.yml joins axp-edge only. On the server whose databases run in the
+# axp-backoffice-postgres container, .env adds compose.db-network.yml with
+# COMPOSE_FILE=compose.yml:compose.db-network.yml.
 name: axp-web-api
 
 services:
@@ -14,7 +16,7 @@ services:
       GIT_SHA: ${IMAGE_TAG}   # reported by /api/health; deploy.sh waits for it
     ports:
       - "127.0.0.1:3001:8080"  # localhost only; the public route is Caddy -> axp-edge
-    networks: [db, edge]
+    networks: [edge]
     mem_limit: 192m
     cpus: 0.5
     read_only: true
@@ -30,9 +32,6 @@ services:
       options: { max-size: "10m", max-file: "3" }
 
 networks:
-  db:
-    external: true
-    name: axp-backoffice-postgres_net
   edge:
     external: true
     name: axp-edge

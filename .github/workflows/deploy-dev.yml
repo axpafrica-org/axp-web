@@ -117,7 +117,7 @@ jobs:
           ref: ${{ env.SHA }}
           sparse-checkout: deploy/server-dev
 
-      # compose.yml and deploy.sh on the server are root-owned copies of
+      # compose.yml, compose.db-network.yml and deploy.sh on the server are root-owned copies of
       # deploy/server-dev/, installed by hand (the deploy key cannot change them).
       # Stop here if they differ from this commit's, instead of failing later
       # with a less clear error.
@@ -125,11 +125,11 @@ jobs:
         env:
           TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
         run: |
-          expected=$(cd deploy/server-dev && sha256sum compose.yml deploy.sh)
+          expected=$(cd deploy/server-dev && sha256sum compose.yml compose.db-network.yml deploy.sh)
           actual=$(ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes "$TARGET" check </dev/null || true)
           if [ "$actual" != "$expected" ]; then
-            echo "::error::The server's compose.yml or deploy.sh differ from deploy/server-dev/ in this commit. Install this commit's copies on the server, then re-run this job."
+            echo "::error::The server's compose.yml, compose.db-network.yml or deploy.sh differ from deploy/server-dev/ in this commit. Install this commit's copies on the server, then re-run this job."
             printf 'This commit:\n%s\nOn the server:\n%s\n' "$expected" "${actual:-(no answer)}"
             exit 1
           fi

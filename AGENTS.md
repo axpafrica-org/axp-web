@@ -13,12 +13,16 @@ deployment or environment.
 - Hosting: one Vercel project. The site is static; `/api/*` is a single Vercel
   Function (`apps/client/api/index.js`) that re-exports the bundled Hono app.
 
-There is no site database. Anything the site stores is written to the AXP CRM.
-Website accounts are users in the CRM's Supabase Auth, proxied through
-`/api/account/*` so the CRM key never reaches the browser.
+The site owns no schema. It reads and inserts in databases whose schemas the
+CRM repo (`axp-hsg-admin`) owns, each through its own least-privilege login.
+The old Supabase CRM is retired: nothing may call it.
 
-The one exception is the HomeReady sign-up (`/register`, `/api/homeready/*`):
-it inserts into `public.leads` in the separate leads database, which the HSG
+Customers sign in to the customer portal. `/api/account/*` answers 410
+`ACCOUNTS_MOVED`, and the old account addresses redirect to the portal
+(`components/shared/PortalRedirect.tsx`, `lib/portal.ts`).
+
+The HomeReady sign-up (`/register`, `/api/homeready/*`) inserts into
+`public.leads` in the separate leads database, which the HSG
 admin app reads. Do not change that table, its view or the admin app. See the
 README section "HomeReady sign-up". It writes `"listingSlug"` (added by the
 CRM's leads migration 0002) only when the visitor came from a listing.
@@ -28,9 +32,9 @@ database through `services/listings-db.ts` (`LISTINGS_DB_URL`).
 
 ## Project Map
 
-- Pages: `apps/client/src/pages/` (`auth/` and `dashboard/` are the account pages)
+- Pages: `apps/client/src/pages/`
 - Client helpers: `apps/client/src/lib/` (api.ts, api-base.ts, api-error.ts,
-  session.ts, utils.ts)
+  portal.ts, utils.ts)
 - UI components: `apps/client/src/components/ui/` (shadcn — use as-is)
 - Server core: `apps/server/_core/` (create-app.ts, route-registry.ts, env.ts,
   vercel-entry.ts, dev-server.ts)
@@ -38,20 +42,20 @@ database through `services/listings-db.ts` (`LISTINGS_DB_URL`).
 - Routes: `apps/server/routes/` (one `<name>.route.ts` per feature, auto-mounted)
 - Sitemaps: `/api/sitemap/estates` and `/api/sitemap/articles` answer XML, not the
   JSON envelope (`routes/sitemap.route.ts`; see the README section "Sitemap")
-- Services: `apps/server/services/` (`axp-crm.ts` — the only CRM client;
-  `leads-db.ts` — the only writer to the leads database, INSERT only, no
+- Services: `apps/server/services/` (`leads-db.ts` — the only writer to the leads database, INSERT only, no
   RETURNING; `listings-db.ts` — the only reader of the listings database,
   SELECT on `published_properties` only; `homeready-signup.ts` / `homeready-store.ts` — the code flow;
-  `resend.ts` — email; `sendbyte.ts` — retired, not wired)
+  `analytics-db.ts` — website activity; `pg.ts` — pools and TLS;
+  `resend.ts` — the only email sender)
 - Shared rules: `packages/shared/src/homeready.ts` (form validation, privacy
   notice version, lead source map), used by both apps
 - Tests: `apps/server/_test/infra/` (health, CORS) and `apps/server/__tests__/`
 
 ## Hard Boundaries
 
-- The CRM is reached from the server only, through `services/axp-crm.ts`, with
-  the CRM's ANON key. Never ship the key to the browser, never call Supabase from
-  client code, and never add a `service_role` key.
+- Databases are reached from the server only, each through its own service and
+  least-privilege login. Never ship credentials to the browser, never connect
+  to a database from client code, and never add migrations or an owner login.
 - Frontend business code calls the backend ONLY through `apiFetch` from
   `@/lib/api` (enforced by `eslint-rules/no-direct-api-request.js`).
 - Frontend public env must use `VITE_`. Never put secrets in frontend env.
@@ -71,16 +75,15 @@ route file — do not edit `create-app.ts`. Export the Hono router under any nam
 
 Server:
 
-- `_core/env.ts` — `env.{NODE_ENV, PORT, AXP_CRM_URL, AXP_CRM_ANON_KEY,
-  LEADS_DB_URL, LISTINGS_DB_URL, HOMEREADY_STORE_DB_URL, HOMEREADY_OTP_SECRET, RESEND_*,
-  SUPABASE_DB_CA_CERT}`. Never log names, emails, phones or codes; log database
+- `_core/env.ts` — `env.{NODE_ENV, PORT, LEADS_DB_URL,
+  ANALYTICS_DB_URL, LISTINGS_DB_URL, HOMEREADY_STORE_DB_URL, HOMEREADY_OTP_SECRET, RESEND_*,
+  DATABASE_CA_CERT}`. Never log names, emails, phones or codes; log database
   errors by code only.
 - `services/knowledge.ts` — `isKnowledgeConfigured()`, `listKnowledge()`,
   `getKnowledgePost(slug)`. The one place articles come from; no source for now.
-- `services/axp-crm.ts` — `isCrmConfigured()`, `createLead(input)`, `registerCustomer(input)`, the account calls
-  (`signUpAccount`, `signInAccount`, `refreshAccountSession`, `getAccountUser`,
-  `signOutAccount`, `resendConfirmation`), `class CrmUnconfiguredError`. An
-  unconfigured CRM must degrade gracefully, never crash the site.
+- `services/listings-db.ts` — `isListingsDbConfigured()`, `listListings()`,
+  `getListing(slug)`. An unconfigured database must degrade gracefully, never
+  crash the site.
 - `@repo/shared/http` — `apiSuccess(data)` → `{ ok: true, data }`;
   `apiFailure(code, message)` → `{ ok: false, error: { code, message } }`.
   ALL API responses use this envelope.
@@ -88,14 +91,9 @@ Server:
 Client (`apps/client/src/lib/`):
 
 - `api.ts` — `apiFetch(path, init?)` → `Response`. Adds the base URL and `/api`
-  prefix; pass `/leads`, not `/api/leads`. Non-OK responses trigger the shared
+  prefix; pass `/properties`, not `/api/properties`. Non-OK responses trigger the shared
   error toast unless `notify: false`; still check `response.ok`.
-- `session.ts` — the only code that touches account tokens: `signIn`, `signUp`
-  (returns `"confirm_email"` while the CRM requires confirmation), `signOut`,
-  `resendConfirmation`, `completeSignInFromUrl`. Components read the session
-  with `useSession()` from `@/hooks/useSession` (`status` is loading / guest /
-  authenticated — never treat loading as guest) and gate pages with
-  `RequireAuth` from `@/components/auth/RequireAuth`.
+- `portal.ts` — `PORTAL_URL`, the customer portal where sign-in lives.
 - `api-base.ts` — `apiUrl(path)`, `API_BASE_URL` (`VITE_API_BASE_URL`, else
   same-origin).
 

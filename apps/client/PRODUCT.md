@@ -22,7 +22,7 @@ AXP Africa helps individuals and organisations unlock homeownership and urban-li
 
 ## Operating Context
 
-Public marketing/informational site (React SPA) with light website accounts (email + password, held in the AXP CRM). Enquiries, interest forms and sign-ups all land in the AXP CRM. Content areas: home, home-ownership-opportunities (+ opportunity-detail, which captures visitor interest via a form rather than a purchase/checkout flow), homeready (the HomeReady™ readiness program), impact, knowledge, who-we-are, work-with-axp (partner outreach), careers, media, contact.
+Public marketing/informational site (React SPA) that links to the customer portal for sign-in. Interest and HomeReady sign-ups land in the AXP CRM. Content areas: home, home-ownership-opportunities (+ opportunity-detail, which captures visitor interest via a form rather than a purchase/checkout flow), homeready (the HomeReady™ readiness program), impact, knowledge, who-we-are, work-with-axp (partner outreach), careers, media, contact.
 
 ## Capabilities and Constraints
 
