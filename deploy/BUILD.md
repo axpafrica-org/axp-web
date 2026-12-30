@@ -1,9 +1,8 @@
 # Building and deploying from the build box
 
 `deploy/build.sh` tests one commit, builds its images, pushes them to the
-private registry and has the server deploy them. It replaces the GitHub Actions
-workflows once the move to DigitalOcean is done. Until then the workflows and
-ghcr.io keep working as they are.
+private registry and has the server deploy them. GitHub keeps only the code: it
+deploys nothing.
 
 The registry and the build box are shared with the CRM. Their setup (the
 registry, its storage, the SSH tunnel, the build user and the buildx builder) is
@@ -65,8 +64,8 @@ DEPLOY_USER=web-deploy-dev
 DEPLOY_KEY_FILE=<path>
 ```
 
-`DEPLOY_USER` is `web-deploy-dev` for dev and `web-deploy` for prod: the same
-users the workflows use, whose keys can only run `deploy.sh`. The server's host
+`DEPLOY_USER` is `web-deploy-dev` for dev and `web-deploy` for prod: their
+keys can only run `deploy.sh`. The server's host
 key must already be in the build user's `~/.ssh/known_hosts`.
 
 Settings, all optional, from the environment:
@@ -87,12 +86,11 @@ server's `.env`:
 
 | Server | `IMAGE_REGISTRY` |
 | --- | --- |
-| Current server | Leave it out: `ghcr.io/axpafrica-org` |
-| DigitalOcean droplet | `127.0.0.1:5000` |
+| DigitalOcean droplet (live and dev) | `127.0.0.1:5000` |
+| The build box itself, if apps run on it | Leave it out: `ghcr.io/axpafrica-org` |
 
 - When every image of the commit is already in the server's Docker engine,
   `deploy.sh` logs `using local images` and does not pull.
-- The GitHub token the workflows send is used for ghcr.io only.
 - Rollback starts the previous commit from the same `IMAGE_REGISTRY`. When you
   change it on a server that is already running, first give the running image its
   name in the new registry (`docker tag <old name> <new name>`), or the first
