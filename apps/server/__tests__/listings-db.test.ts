@@ -35,6 +35,10 @@ describe("listings database", () => {
     expect(LIST_LISTINGS_SQL).not.toContain("developer");
   });
 
+  it("answers an empty list when nothing is published", async () => {
+    expect(await listListings(fakeDb([]) as never)).toEqual([]);
+  });
+
   it("maps missing or odd values safely", async () => {
     const db = fakeDb([{ ...row, price: "48000000", bedrooms: null, images: null, features: "x", currency: null }]);
     const [p] = await listListings(db as never);

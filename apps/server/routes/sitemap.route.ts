@@ -33,8 +33,7 @@ type Kind = {
 const estates: Kind = {
   parent: "/home-ownership-opportunities",
   path: "/opportunities/",
-  // Only the listings database counts: everything in it was approved for the
-  // website. The older CRM read behind /api/properties is not used here.
+  // Everything in the listings database was approved for the website.
   slugs: async () => (isListingsDbConfigured() ? (await listListings()).map((listing) => listing.slug) : [])
 };
 

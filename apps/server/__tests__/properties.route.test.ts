@@ -1,16 +1,17 @@
 // /api/properties with the listings database configured (mocked): listings
 // come from it, and a failure answers the same 502 the page already handles.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { listListings, getListing } = vi.hoisted(() => ({
+const { isListingsDbConfigured, listListings, getListing } = vi.hoisted(() => ({
+  isListingsDbConfigured: vi.fn(),
   listListings: vi.fn(),
   getListing: vi.fn()
 }));
 
 vi.mock("../services/listings-db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../services/listings-db")>()),
-  isListingsDbConfigured: () => true,
+  isListingsDbConfigured,
   listListings,
   getListing
 }));
@@ -25,6 +26,7 @@ const get = async (path: string) => {
 
 describe("GET /api/properties from the listings database", () => {
   beforeEach(() => {
+    isListingsDbConfigured.mockReset().mockReturnValue(true);
     listListings.mockReset();
     getListing.mockReset();
   });
@@ -34,6 +36,13 @@ describe("GET /api/properties from the listings database", () => {
     const res = await get("/properties");
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ ok: true, data: { properties: [{ slug: "palm-court-lekki", title: "Palm Court" }], source: "listings" } });
+  });
+
+  it("answers an empty list when nothing is published", async () => {
+    listListings.mockResolvedValue([]);
+    const res = await get("/properties");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true, data: { properties: [], source: "listings" } });
   });
 
   it("answers one listing, or null when it is not published", async () => {
@@ -50,5 +59,30 @@ describe("GET /api/properties from the listings database", () => {
     expect(res.body.error.code).toBe("LISTINGS_UNAVAILABLE");
     expect(error).toHaveBeenCalledWith("[properties] could not read the listings database (57P01)");
     error.mockRestore();
+  });
+});
+
+describe("GET /api/properties without LISTINGS_DB_URL", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    isListingsDbConfigured.mockReset().mockReturnValue(false);
+    listListings.mockReset();
+    getListing.mockReset();
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(["/properties", "/properties/palm-court-lekki"])("%s answers 502 and looks nowhere else", async (path) => {
+    const res = await get(path);
+    expect(res.status).toBe(502);
+    expect(res.body).toEqual({
+      ok: false,
+      error: { code: "LISTINGS_UNAVAILABLE", message: "Listings are temporarily unavailable." }
+    });
+    expect(listListings).not.toHaveBeenCalled();
+    expect(getListing).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

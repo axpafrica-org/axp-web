@@ -19,24 +19,23 @@ Vercel project on one origin.
 | `GET /api/health` | Liveness check |
 | `GET /api/knowledge` | Knowledge Centre posts. None for now: the site shows its built-in guides (see below) |
 | `GET /api/properties`, `GET /api/properties/:slug` | Published listings from the listings database (see below) |
-| `POST /api/leads` | Files an enquiry into the CRM queue |
-| `/api/account/*` | Website accounts: sign-up, sign-in, refresh, me, sign-out, resend-confirmation |
+| `/api/account/*` | Answers 410 `ACCOUNTS_MOVED`: customers sign in to the customer portal |
 | `/api/homeready/*` | HomeReady sign-up for `/register`: register, verify, resend (see below) |
 
-The site has no database of its own. Everything it stores goes to the AXP CRM,
-which is reached only from the server (see `apps/server/services/axp-crm.ts`).
-Website accounts are users in the CRM's Supabase Auth: sign-up creates the user
-(the CRM emails a confirmation link back to `/auth`) and registers them as a CRM
-contact. The browser keeps the session tokens; `apps/client/src/lib/session.ts`
-owns them.
+The site owns no schema. Its server reads and inserts in databases whose
+schemas the CRM repo owns, each with its own least-privilege login. The old
+Supabase CRM is retired and nothing calls it. The unused `POST /api/leads`
+enquiry route went with it: visitors register interest through `/register`.
+Customers sign in at the customer portal (`app.axpafrica.com`); `/auth`,
+`/sign-in`, `/login`, `/sign-up` and `/dashboard` redirect there.
 
 Listings are published from the AXP CRM's Properties module. When an SPG
 Senior approves an estate for the website, the CRM writes it to the
 `axp_listings` database; unpublishing removes it. With `LISTINGS_DB_URL` set,
 `/api/properties` reads the `published_properties` view there as
 `listings_website`, a role that can read that view and nothing else
-(`apps/server/services/listings-db.ts`). Without it, the route falls back to
-the old read from the CRM's Supabase. When someone presses Register interest on
+(`apps/server/services/listings-db.ts`). Without it, or when the database
+cannot be read, the route answers 502 `LISTINGS_UNAVAILABLE`. When someone presses Register interest on
 a listing's page, `/register` carries the listing's slug and the lead is saved
 with it in `"listingSlug"`, so the CRM files the case under that estate.
 
@@ -50,7 +49,7 @@ article pages, the home page event card and the sitemap follow.
 
 ```bash
 pnpm install
-cp .env.example .env   # then fill in the CRM key
+cp .env.example .env   # then fill in the settings you need
 cd apps/client && pnpm dev
 ```
 
@@ -61,15 +60,14 @@ under `/api/*`, so there is nothing else to start.
 
 | Variable | Where | Purpose |
 | --- | --- | --- |
-| `AXP_CRM_URL` | server | AXP CRM (Supabase) URL |
-| `AXP_CRM_ANON_KEY` | server | CRM anon key. Without it enquiries answer 503. |
 | `LEADS_DB_URL` | server | Leads database as `leads_website` (INSERT only). See "HomeReady sign-up". |
-| `LISTINGS_DB_URL` | server | Listings database as `listings_website` (reads `published_properties` only). Unset, listings fall back to the CRM read. |
+| `LISTINGS_DB_URL` | server | Listings database as `listings_website` (reads `published_properties` only). Unset, listings answer 502. |
+| `ANALYTICS_DB_URL` | server, optional | Website activity database as `analytics_website` (INSERT only). |
 | `HOMEREADY_STORE_DB_URL` | server | Leads database as `leads_website_otp` (the `website_otp` schema only). |
 | `HOMEREADY_OTP_SECRET` | server | 32+ random bytes, e.g. `openssl rand -hex 32`. Hashes codes and rate-limit keys. |
 | `RESEND_API_KEY` | server | Resend API key (`re_...`). |
 | `RESEND_FROM` | server | Sender, e.g. `AXP HomeReady <homeready@axpafrica.com>`, on a domain verified in Resend. |
-| `SUPABASE_DB_CA_CERT` | server, optional | PEM of the Supabase database CA (Database settings → SSL). Turns on certificate verification. |
+| `DATABASE_CA_CERT` | server, optional | PEM of the database CA (on DigitalOcean, the cluster's CA certificate). Turns on certificate verification for every database connection. `\n` may stand for line breaks. The old name `SUPABASE_DB_CA_CERT` is still read for one release. |
 | `VITE_LISTINGS_API_BASE_URL` | browser | Listings feed base URL |
 | `VITE_API_BASE_URL` | browser, optional | Points the site at a different API origin. In production, `https://webapi.axpcrm.cloud` once the API runs on the AXP server (below); unset, the site uses its own Vercel Function. |
 | `VITE_SITE_URL` | build, optional | The site's own address, for the structured data in `index.html`. Unset, the live Vercel build uses `https://www.axpafrica.com`, a preview uses its own address, and any other build leaves it out. The dev site image sets it. |
@@ -118,16 +116,19 @@ Then run [`docs/homeready-website-otp.sql`](docs/homeready-website-otp.sql),
 which creates the `website_otp` schema and the `leads_website_otp` role. It does
 not touch `public.leads` or the view.
 
-Use Supabase's **session pooler on port 5432**, not the transaction pooler on
-6543. The username is `<role>.<project-ref>`:
+Use a direct connection, not a transaction-mode pooler. On DigitalOcean
+Managed PostgreSQL that is the private host on port 25060:
 
 ```
-LEADS_DB_URL=postgresql://leads_website.<project-ref>:<secret>@aws-0-<region>.pooler.supabase.com:5432/postgres
-HOMEREADY_STORE_DB_URL=postgresql://leads_website_otp.<project-ref>:<secret>@aws-0-<region>.pooler.supabase.com:5432/postgres
+LEADS_DB_URL=postgresql://leads_website:<secret>@<private-host>:25060/axp_leads?sslmode=verify-full
+HOMEREADY_STORE_DB_URL=postgresql://leads_website_otp:<secret>@<private-host>:25060/axp_leads?sslmode=verify-full
+DATABASE_CA_CERT="-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----"
 ```
 
-TLS is always on for non-local hosts (the URL's `sslmode` is ignored). Set
-`SUPABASE_DB_CA_CERT` to verify the server certificate as well.
+TLS is on for non-local hosts. With `DATABASE_CA_CERT` set, the server
+certificate is verified against that CA; without it the connection is only
+encrypted. `sslmode=disable` turns TLS off, for the database container on the
+current server. Any other `sslmode` in the URL is ignored.
 
 **Privacy notice version.** `PRIVACY_NOTICE` in
 `packages/shared/src/homeready.ts` holds the notice's URL and version string
@@ -206,15 +207,25 @@ server instead of in Vercel.
   the API (or by hand): tests (with a Postgres service for the leads SQL), build
   and push `ghcr.io/axpafrica-org/axp-web-api:<sha>`, then SSH to the server as
   `web-deploy`, whose key can only run `deploy/server/deploy.sh deploy <sha>`. That
-  pulls, restarts, waits for `/api/health` to report the commit and rolls back to
-  the previous one if it does not.
+  pulls (unless the server already has the image), restarts, waits for
+  `/api/health` to report the commit and rolls back to the previous one if it
+  does not.
 - **Server.** `/opt/axp-web-api/` holds `compose.yml` and `deploy.sh` (copies of
-  `deploy/server/`; `deploy.sh` is owned by root, so update it by hand) and `.env`
-  (see `deploy/server/env.example`). The container reaches the leads database
-  over the `axp-backoffice-postgres_net` Docker network (`sslmode=disable`: the
-  traffic never leaves the host) and Caddy reaches it over `axp-edge`.
+  `deploy/server/`; `deploy.sh` is owned by root, so update it by hand),
+  `compose.db-network.yml` and `.env` (see `deploy/server/env.example`). Caddy reaches
+  the container over `axp-edge`.
+- **Images.** `IMAGE_REGISTRY` in `.env` says where the image comes from; unset,
+  `ghcr.io/axpafrica-org`. Building on our own build box and the private registry
+  are described in [deploy/BUILD.md](deploy/BUILD.md).
+- **Database network.** `compose.yml` joins `axp-edge` only. On the server whose
+  databases run in the `axp-backoffice-postgres` container, `.env` sets
+  `COMPOSE_FILE=compose.yml:compose.db-network.yml`, which also joins
+  `axp-backoffice-postgres_net` (`sslmode=disable`: the traffic never leaves the
+  host). `deploy.sh` refuses to deploy there without that line. A server with a
+  managed database leaves `COMPOSE_FILE` out; install the unused override anyway,
+  because the check below covers it.
 - **Server deploy files.** Before deploying, the workflow compares the server's
-  `compose.yml` and `deploy.sh` with `deploy/server/` in the commit
+  `compose.yml`, `compose.db-network.yml` and `deploy.sh` with `deploy/server/` in the commit
   (`deploy.sh check`) and stops with a clear error if they differ. When a change
   touches `deploy/server/`, install the new copies on the server first (keep
   backups, same owner and mode), then re-run the job.
@@ -239,7 +250,8 @@ The `dev` branch runs at **https://dev.axpafrica.com**, frontend and API on one 
 - The site has no `VITE_API_BASE_URL`: it calls `/api` on its own origin.
 - `deploy/site/nginx.conf` mirrors `apps/client/vercel.json` (files first, then `index.html`). Mirror any new Vercel-specific behaviour there.
 - `/version.txt` on the site holds the commit it was built from; `deploy.sh` and the workflow wait for it and for `/api/health`.
-- As in production, `compose.yml` and the root-owned `deploy.sh` in `/opt/axp-web-dev` are copies of [deploy/server-dev](deploy/server-dev) installed by hand. The workflow checks them before deploying; install new copies first when they change.
+- As in production, `compose.yml`, `compose.db-network.yml` (selected by `COMPOSE_FILE` in `.env`) and the root-owned `deploy.sh` in `/opt/axp-web-dev` are copies of [deploy/server-dev](deploy/server-dev) installed by hand. The workflow checks them before deploying; install new copies first when they change.
+- As in production, `IMAGE_REGISTRY` in `.env` says where the images come from ([deploy/BUILD.md](deploy/BUILD.md)).
 - GitHub environment `development`: secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`; variables `DEPLOY_HOST`, `DEPLOY_USER=web-deploy-dev`, `SITE_URL=https://dev.axpafrica.com`.
 
 ## Checks
