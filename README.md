@@ -194,8 +194,8 @@ site's own Vercel Function has no listings database; on dev,
 
 ## API on the AXP server
 
-The API can also run as a container on the AXP server, next to the leads
-database, at `https://webapi.axpcrm.cloud`. The frontend stays on Vercel and
+The API runs as a container on the AXP server (a DigitalOcean droplet), at
+`https://api.axpafrica.com`. The frontend stays on Vercel and
 calls it through `VITE_API_BASE_URL`; the server variables then live on the AXP
 server instead of in Vercel.
 
@@ -203,9 +203,9 @@ server instead of in Vercel.
   (`pnpm --filter server run build:node`, entry `_core/node-server.ts`) and ships
   it on `node:24-alpine` with no `node_modules`. About 23 MB of RAM at idle; the
   container is capped at 192 MB and the heap at 128 MB.
-- **Pipeline.** `.github/workflows/deploy-api.yml`, on pushes to `main` that touch
-  the API (or by hand): tests (with a Postgres service for the leads SQL), build
-  and push `ghcr.io/axpafrica-org/axp-web-api:<sha>`, then SSH to the server as
+- **Pipeline.** On our build box, by hand, for a commit on `main`
+  ([deploy/BUILD.md](deploy/BUILD.md)): tests (with a Postgres for the leads SQL),
+  build and push `axp-web-api:<sha>` to the private registry, then SSH to the server as
   `web-deploy`, whose key can only run `deploy/server/deploy.sh deploy <sha>`. That
   pulls (unless the server already has the image), restarts, waits for
   `/api/health` to report the commit and rolls back to the previous one if it
@@ -224,18 +224,15 @@ server instead of in Vercel.
   host). `deploy.sh` refuses to deploy there without that line. A server with a
   managed database leaves `COMPOSE_FILE` out; install the unused override anyway,
   because the check below covers it.
-- **Server deploy files.** Before deploying, the workflow compares the server's
+- **Server deploy files.** Before deploying, `build.sh` compares the server's
   `compose.yml`, `compose.db-network.yml` and `deploy.sh` with `deploy/server/` in the commit
   (`deploy.sh check`) and stops with a clear error if they differ. When a change
   touches `deploy/server/`, install the new copies on the server first (keep
-  backups, same owner and mode), then re-run the job.
-- **GitHub.** Environment `production`: secrets `DEPLOY_SSH_KEY`,
-  `DEPLOY_KNOWN_HOSTS`; variables `DEPLOY_HOST`, `DEPLOY_USER=web-deploy`,
-  `API_URL=https://webapi.axpcrm.cloud`.
+  backups, same owner and mode), then run it again.
 
 ## Dev copy on the AXP server
 
-The `dev` branch runs at **https://dev.axpafrica.com**, frontend and API on one address, deployed by [deploy-dev.yml](.github/workflows/deploy-dev.yml) on every push to `dev`. Production is unchanged: the API deploys from `main` (`deploy-api.yml`), the frontend stays on Vercel.
+The `dev` branch runs at **https://dev.axpafrica.com**, frontend and API on one address, deployed by the build box about a minute after every push to `dev`. In production the API is deployed from `main` by hand ([deploy/BUILD.md](deploy/BUILD.md)), and the frontend by Vercel.
 
 | | Production | Dev |
 |---|---|---|
@@ -244,15 +241,13 @@ The `dev` branch runs at **https://dev.axpafrica.com**, frontend and API on one 
 | API | `axp-web-api` | `axp-web-api-dev` |
 | Images | `axp-web-api:<sha>` | `axp-web-api:dev-<sha>`, `axp-web-site:dev-<sha>` |
 | Server folder, deploy user | `/opt/axp-web-api`, `web-deploy` | `/opt/axp-web-dev`, `web-deploy-dev` |
-| GitHub environment | `production` | `development` (branch `dev` only) |
 | Leads database | `axp_leads` | `axp_leads_dev`, read by the dev backoffice |
 
 - The site has no `VITE_API_BASE_URL`: it calls `/api` on its own origin.
 - `deploy/site/nginx.conf` mirrors `apps/client/vercel.json` (files first, then `index.html`). Mirror any new Vercel-specific behaviour there.
-- `/version.txt` on the site holds the commit it was built from; `deploy.sh` and the workflow wait for it and for `/api/health`.
-- As in production, `compose.yml`, `compose.db-network.yml` (selected by `COMPOSE_FILE` in `.env`) and the root-owned `deploy.sh` in `/opt/axp-web-dev` are copies of [deploy/server-dev](deploy/server-dev) installed by hand. The workflow checks them before deploying; install new copies first when they change.
+- `/version.txt` on the site holds the commit it was built from; `deploy.sh` waits for it and for `/api/health`.
+- As in production, `compose.yml`, `compose.db-network.yml` (selected by `COMPOSE_FILE` in `.env`) and the root-owned `deploy.sh` in `/opt/axp-web-dev` are copies of [deploy/server-dev](deploy/server-dev) installed by hand. `build.sh` checks them before deploying; install new copies first when they change.
 - As in production, `IMAGE_REGISTRY` in `.env` says where the images come from ([deploy/BUILD.md](deploy/BUILD.md)).
-- GitHub environment `development`: secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`; variables `DEPLOY_HOST`, `DEPLOY_USER=web-deploy-dev`, `SITE_URL=https://dev.axpafrica.com`.
 
 ## Checks
 
